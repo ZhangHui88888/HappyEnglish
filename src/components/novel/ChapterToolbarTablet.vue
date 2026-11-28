@@ -15,6 +15,7 @@ import { computed, ref } from 'vue';
 import Menu from 'primevue/menu';
 import type { MenuItem } from 'primevue/menuitem';
 import type { Chapter, Novel, Paragraph } from 'src/models/novel';
+import { useReaderListeningLink } from 'src/composables/practice/listening/useReaderListeningLink';
 import { getChapterBilingualDisplayTitle, getChapterTranslationStats } from 'src/utils';
 
 const { t } = useI18n();
@@ -61,6 +62,10 @@ const emit = defineEmits<{
 
 const overflowMenuRef = ref<{ toggle: (event: Event) => void } | null>(null);
 const translateMenuRef = ref<{ toggle: (event: Event) => void } | null>(null);
+const { disabled: listeningDisabled, open: openListening } = useReaderListeningLink(
+  () => props.book,
+  () => props.selectedChapter,
+);
 
 const stats = computed(() => getChapterTranslationStats(props.selectedChapterParagraphs));
 
@@ -124,6 +129,15 @@ const overflowMenuItems = computed<MenuItem[]>(() => [
     label: '键盘快捷键',
     icon: 'pi pi-info-circle',
     command: (event) => emit('toggleKeyboardShortcuts', event.originalEvent ?? new Event('click')),
+  },
+  // 精听放在“更多操作”里：平板头部本来就放不下更多按钮。
+  { separator: true },
+  {
+    label: t('practice.listening.reader.button'),
+    icon: 'pi pi-headphones',
+    class: 'reader-listening-item',
+    disabled: listeningDisabled.value,
+    command: openListening,
   },
 ]);
 

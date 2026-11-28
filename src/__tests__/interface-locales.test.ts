@@ -12,6 +12,10 @@ function leaves(value: object, prefix = ''): Record<string, string> {
   );
 }
 
+/** 一条消息里出现的占位符（去重）：复数消息 `'{count} word | {count} words'` 每个分支都会重复它们。 */
+const placeholders = (value: string): string[] =>
+  [...new Set(value.match(/\{\w+\}/g) ?? [])].sort();
+
 describe('界面语言完整性', () => {
   it('注册九种语言，并拒绝未知的持久化值', () => {
     expect(APP_LOCALES).toEqual(
@@ -39,9 +43,7 @@ describe('界面语言完整性', () => {
       expect(Object.keys(catalog).sort(), locale).toEqual(Object.keys(reference).sort());
       for (const [key, value] of Object.entries(catalog)) {
         expect(value.trim(), `${locale}:${key}`).not.toBe('');
-        expect(value.match(/\{\w+\}/g)?.sort() ?? [], `${locale}:${key}`).toEqual(
-          reference[key]!.match(/\{\w+\}/g)?.sort() ?? [],
-        );
+        expect(placeholders(value), `${locale}:${key}`).toEqual(placeholders(reference[key]!));
       }
     }
   });

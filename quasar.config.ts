@@ -137,7 +137,9 @@ export default defineConfig((ctx: any) => {
         // 生产构建（build:spa / build:electron）不跑它——lint 与 type-check 已由 CI 独立门禁覆盖，
         // 而在部署容器里对整棵 src 树（含 src/__tests__ 上百个测试文件）跑 vueTsc+eslint 既冗余又吃内存，
         // 会导致构建被资源限制打断（exit 1）。
-        ...(ctx.dev
+        // HAPPYENGLISH_DEV_CHECKER=0 turns it off for a dev server that runs while files are being
+        // created (its ESLint worker crashes the server on a file it has not indexed yet).
+        ...(ctx.dev && process.env.HAPPYENGLISH_DEV_CHECKER !== '0'
           ? [
               [
                 'vite-plugin-checker',

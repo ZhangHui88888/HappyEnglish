@@ -1,5 +1,6 @@
 import { onMounted, onUnmounted, watch } from 'vue';
 import { useUiStore } from 'src/stores/ui';
+import { useVocabularyStore } from 'src/stores/vocabulary';
 import { useToastHistory, useToastWithHistory } from 'src/composables/useToastHistory';
 import { useAutoSync } from 'src/composables/useAutoSync';
 import { useQuickStartGuide } from 'src/composables/useQuickStartGuide';
@@ -194,6 +195,8 @@ export function useMainLayoutShell() {
 
   onMounted(async () => {
     setupAutoSync();
+    // 掌握状态：首次上传浏览器里的记录，之后以本机服务器为准；失败只告警，不阻塞启动。
+    void useVocabularyStore().hydrate();
 
     // 语义检索启用且模型已被缓存时，应用启动后自动预热（复用浏览器已缓存的模型文件，无需重新下载）
     // 注意：首次安装/首次启用时不会自动触发，需用户在设置页主动下载，避免意外产生 ~195MB 带宽消耗

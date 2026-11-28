@@ -1,0 +1,85 @@
+export default {
+  title: '精聴セッション',
+  modes: {
+    marking: '聞き取り評価',
+    dictation: '一文ディクテーション',
+    playback: '音声再生',
+  },
+  scopes: {
+    review: '復習',
+    errors: '間違えた文',
+  },
+  progress: '{current} / {total}',
+  sentenceNumber: '{n} 文目',
+  fromMaterial: '出典：「{title}」',
+  backToListening: '精聴に戻る',
+  empty: {
+    review:
+      '復習する文はありません。「あいまい」「わからない」の文も、正しく書けなかった文もありません。',
+    errors: '間違えた文はありません。まずは文のディクテーションをしてみましょう。',
+  },
+  toolbar: {
+    options: '精聴の設定',
+    report: 'レポート',
+  },
+  options: {
+    slowSpeed: 'スロー再生の速度',
+    autoPlay: '文が表示されたら自動で再生する',
+  },
+  audio: {
+    slow: 'スロー',
+    stop: '停止',
+  },
+  source: {
+    show: '原文を表示',
+    hide: '原文を隠す',
+  },
+  marking: {
+    prompt: '聞いたあと、どのくらい理解できたかを選んでください。',
+    ratingGroup: 'どのくらい聞き取れましたか？',
+    hints: {
+      understood: '8 割以上',
+      fuzzy: '一部だけ',
+      lost: 'ほとんどわからない',
+    },
+    lastRating: '前回：{rating}',
+  },
+  dictation: {
+    prompt: '聞こえた文を入力してください。',
+    placeholder: '聞こえた内容を入力…',
+    keyHint: 'Enter で送信 · Shift+Enter で改行',
+    imeHint: '変換中の文字があります。確定するまで Enter とショートカットは使えません。',
+    names: 'この文の人名（採点しません）：',
+    score: '{total} 語中 {matched} 語が正解',
+    accept: '正解にする',
+    accepted: '正解として記録しました',
+    tryAgain: 'もう一度',
+    expected: '正しくは「{word}」',
+    status: {
+      match: '正解',
+      wrong: '誤り',
+      missing: '抜け',
+      extra: '余分',
+      given: '提示済み（採点なし）',
+    },
+  },
+  playback: {
+    list: '文の一覧',
+    jump: '{n} 文目から再生',
+    loopOne: '1 文をくり返す',
+    showEnglish: '英文を表示',
+    hideEnglish: '英文を隠す',
+  },
+  report: {
+    title: 'レポート',
+    finished: 'このセッションを最後まで終えました。',
+    unrated: '未評価',
+    averageAccuracy: 'ディクテーションの平均正答率',
+    noDictation: 'まだディクテーションしていません',
+    reviewTitle: 'あいまい・わからない・不正確だった文',
+    reviewEmpty: '復習する文はありません。よくできました！',
+    dictationScore: 'ディクテーション {percent}%',
+    practiceAgain: 'これらをもう一度練習する',
+    saveFailed: '学習時間を保存できませんでした。',
+  },
+};

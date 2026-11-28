@@ -1,0 +1,59 @@
+/*
+ * PrimeVue controls inside practice settings (tabs, switches, sliders, select buttons, number
+ * inputs) drawn with the theme tokens of both appearances: the preset leaves them in its own
+ * light / dark palette, so the variables they read are re-pointed here. Custom properties
+ * inherit, so every control below the element carrying this class picks them up.
+ */
+.practice-controls {
+  --p-toggleswitch-background: var(--white-opacity-20);
+  --p-toggleswitch-hover-background: var(--white-opacity-25);
+  --p-toggleswitch-checked-background: var(--ui-accent);
+  --p-toggleswitch-checked-hover-background: var(--ui-accent);
+  --p-toggleswitch-handle-background: var(--ui-muted);
+  --p-toggleswitch-handle-hover-background: rgb(var(--ui-ink));
+  --p-toggleswitch-handle-checked-background: var(--ui-panel);
+  --p-toggleswitch-handle-checked-hover-background: var(--ui-panel);
+  --p-toggleswitch-focus-ring-color: var(--ui-accent);
+  --p-slider-track-background: var(--white-opacity-15);
+  --p-slider-range-background: var(--ui-accent);
+  --p-slider-handle-background: var(--ui-accent);
+  --p-slider-handle-hover-background: var(--ui-accent);
+  --p-slider-handle-content-background: var(--ui-panel);
+  --p-slider-handle-content-hover-background: var(--ui-panel);
+  --p-slider-handle-focus-ring-color: var(--ui-accent);
+  --p-togglebutton-background: var(--white-opacity-5);
+  --p-togglebutton-hover-background: var(--white-opacity-8);
+  --p-togglebutton-checked-background: var(--white-opacity-5);
+  --p-togglebutton-border-color: var(--ui-border);
+  --p-togglebutton-checked-border-color: var(--ui-border);
+  --p-togglebutton-color: var(--ui-muted);
+  --p-togglebutton-hover-color: rgb(var(--ui-ink));
+  --p-togglebutton-checked-color: var(--ui-button-text);
+  --p-togglebutton-content-checked-background: var(--ui-button);
+  --p-togglebutton-focus-ring-color: var(--ui-accent);
+  --p-inputnumber-button-background: transparent;
+  --p-inputnumber-button-hover-background: var(--white-opacity-8);
+  --p-inputnumber-button-active-background: var(--white-opacity-12);
+  --p-inputnumber-button-border-color: var(--ui-border);
+  --p-inputnumber-button-hover-border-color: var(--ui-border);
+  --p-inputnumber-button-active-border-color: var(--ui-border);
+  --p-inputnumber-button-color: var(--ui-muted);
+  --p-inputnumber-button-hover-color: rgb(var(--ui-ink));
+  --p-inputnumber-button-active-color: rgb(var(--ui-ink));
+  --p-tabs-tablist-background: transparent;
+  --p-tabs-tablist-border-color: var(--ui-border);
+  --p-tabs-tab-color: var(--ui-muted);
+  --p-tabs-tab-hover-color: rgb(var(--ui-ink));
+  --p-tabs-tab-active-color: var(--ui-accent);
+  --p-tabs-tab-border-color: var(--ui-border);
+  --p-tabs-tab-hover-border-color: var(--ui-border);
+  --p-tabs-tab-active-border-color: var(--ui-accent);
+  --p-tabs-tab-focus-ring-color: var(--ui-accent);
+  --p-tabs-active-bar-background: var(--ui-accent);
+  --p-tabs-tabpanel-background: transparent;
+  --p-tabs-tabpanel-color: rgb(var(--ui-ink));
+  --p-tabs-nav-button-background: var(--ui-panel);
+  --p-tabs-nav-button-color: var(--ui-muted);
+  --p-tabs-nav-button-hover-color: rgb(var(--ui-ink));
+  --p-tabs-nav-button-shadow: none;
+}

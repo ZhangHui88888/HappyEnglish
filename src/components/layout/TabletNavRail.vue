@@ -13,7 +13,7 @@ type Item = { id: MainNavTab; icon: string; label: string };
 const primaryItems = computed<Item[]>(() => [
   { id: 'home', icon: 'pi-home', label: t('workbench.home') },
   { id: 'library', icon: 'pi-book', label: t('workbench.library') },
-  { id: 'vocabulary', icon: 'pi-language', label: '词库' },
+  { id: 'practice', icon: 'pi-pencil', label: t('workbench.practice') },
   { id: 'ai', icon: 'pi-microchip-ai', label: t('workbench.aiModels') },
 ]);
 

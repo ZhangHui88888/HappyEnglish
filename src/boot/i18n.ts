@@ -2,6 +2,7 @@ import { defineBoot } from '#q-app/wrappers';
 import { createI18n } from 'vue-i18n';
 
 import messages from 'src/i18n';
+import { PLURAL_RULES } from 'src/i18n/plural-rules';
 import type { MessageLanguages, MessageSchema } from 'src/i18n/types';
 
 // See https://vue-i18n.intlify.dev/guide/advanced/typescript.html#global-resource-schema-type-definition
@@ -24,6 +25,7 @@ export default defineBoot(({ app }: any) => {
     fallbackLocale: 'en-US',
     legacy: false,
     messages,
+    pluralRules: PLURAL_RULES,
   });
 
   // Set i18n instance on app

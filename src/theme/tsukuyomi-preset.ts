@@ -1,6 +1,6 @@
 import { definePreset } from '@primevue/themes';
 import Aura from '@primevue/themes/aura';
-import { PRIMARY, SURFACE_DARK, type ColorScale } from './color-tokens';
+import { PRIMARY, type ColorScale } from './color-tokens';
 
 // 原始色值定义在 `./color-tokens`（不依赖 PrimeVue），此文件只消费这些 token
 // 拼装 PrimeVue 主题预设；如需在 UI 以外复用色值（如 CoverService），请直接从
@@ -61,18 +61,39 @@ const WARNING = {
 } as const;
 
 // Paper（和纸）: #F7F4EC
+// Aura's light tokens take backgrounds and borders from surface 0–300 and icon / text colours from
+// 400–950 (secondary and outlined buttons, tooltips, menu icons), so the dark end is warm ink.
 const SURFACE_LIGHT: ColorScale = {
   0: '#FDFCF9',
   50: '#F7F4EC', // Paper（和纸）
   100: '#F0EDE4',
   200: '#E9E6DC',
   300: '#E2DFD4',
-  400: '#DBD8CC',
-  500: '#D4D1C4',
-  600: '#CDCAAC',
-  700: '#C6C394',
-  800: '#BFBC7C',
-  900: '#B8B564',
+  400: '#8A877B',
+  500: '#6B6A62',
+  600: '#5E5C55',
+  700: '#4A4943',
+  800: '#393833',
+  900: '#2A2925',
+  950: '#1C1B18',
+};
+
+// The dark scheme in Aura's order (0 lightest … 950 darkest): Aura's dark tokens take text and icon
+// colours from 0–500 and backgrounds / borders from 600–950. The ink shades of SURFACE_DARK (also
+// used by the cover generator) fill 600–950.
+const SURFACE_DARK_SCHEME: ColorScale = {
+  0: '#F5F7FF',
+  50: '#E6E9F2',
+  100: '#CDD2DE',
+  200: '#B3BAC8',
+  300: '#9AA2B2',
+  400: '#8E96A6',
+  500: '#6B7282',
+  600: '#4C4F62', // SURFACE_DARK 700
+  700: '#3C3F4E', // SURFACE_DARK 500
+  800: '#2C2F3A', // SURFACE_DARK 300
+  900: '#1C1F26', // SURFACE_DARK 100, Secondary（影墨）
+  950: '#0F1114', // SURFACE_DARK 0
 };
 
 const FORM_FIELD_DARK = {
@@ -87,7 +108,7 @@ const FORM_FIELD_DARK = {
   invalidBorderColor: '#ff8fa3',
   color: '#f8f7ff',
   disabledColor: 'rgba(248, 247, 255, 0.4)',
-  placeholderColor: 'rgba(248, 247, 255, 0.5)',
+  placeholderColor: 'rgba(248, 247, 255, 0.58)',
   invalidPlaceholderColor: '#ffb3c2',
   floatLabelColor: 'rgba(248, 247, 255, 0.45)',
   floatLabelFocusColor: ACCENT[400],
@@ -109,7 +130,7 @@ const FORM_FIELD_LIGHT = {
   invalidBorderColor: '#d94d64',
   color: TEXT_CHARCOAL,
   disabledColor: 'rgba(54, 69, 79, 0.45)',
-  placeholderColor: 'rgba(54, 69, 79, 0.6)',
+  placeholderColor: 'rgba(54, 69, 79, 0.8)',
   invalidPlaceholderColor: '#d94d64',
   floatLabelColor: 'rgba(54, 69, 79, 0.5)',
       floatLabelFocusColor: ACCENT[500], /* Accent（銀月）*/
@@ -743,7 +764,7 @@ const TsukuyomiPreset = definePreset(Aura, {
     },
     colorScheme: {
       dark: {
-        surface: SURFACE_DARK,
+        surface: SURFACE_DARK_SCHEME,
         primary: {
           color: PRIMARY[200],
           contrastColor: '#263238',
@@ -798,11 +819,12 @@ const TsukuyomiPreset = definePreset(Aura, {
       },
       light: {
         surface: SURFACE_LIGHT,
+        // The light scheme only serves the book appearance: its primary is the book's green.
         primary: {
-          color: PRIMARY[500],
-          contrastColor: '#ffffff',
-          hoverColor: PRIMARY[400],
-          activeColor: PRIMARY[600],
+          color: 'var(--ui-button)',
+          contrastColor: 'var(--ui-button-text)',
+          hoverColor: '#2d5040',
+          activeColor: '#25443a',
         },
         highlight: {
           background: 'rgba(174, 183, 198, 0.12)', /* Accent（銀月）*/

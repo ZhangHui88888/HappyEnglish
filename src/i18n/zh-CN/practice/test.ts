@@ -1,0 +1,63 @@
+export default {
+  title: '词汇量测试',
+  kinds: {
+    listening: '听力词汇量',
+    reading: '阅读词汇量',
+  },
+  kindHints: {
+    listening: '听单词的发音，选出它的释义。',
+    reading: '看单词的拼写，选出它的释义。',
+  },
+  overview: {
+    latest: '最近一次估算',
+    testedOn: '测试于 {date}',
+    notTested: '还没有测过',
+    start: '开始测试',
+    resume: '继续测试',
+    unfinished: '{date} 开始的测试尚未完成',
+    answered: '已答 {count} / {total} 题',
+    restartHeader: '重新开始这次测试？',
+    restartMessage:
+      '已答 {count} / {total} 题。重新开始会清除这些作答，用同一组单词从第 1 题重新测。',
+  },
+  explainer: {
+    title: '估算方法',
+    sample:
+      '测试覆盖最常用的 {words} 个英语单词，按词频分为 {bands} 段，每段 {size} 词。每段随机抽取 {perBand} 个词，共 {questions} 题。',
+    score: '每段认识的比例乘以 {size}，各段相加后取整到百位，就是你的词汇量估算。',
+    kinds: '听力测试衡量你听得懂的词，阅读测试衡量你看得懂的词。',
+    honest: '不认识就选“不认识”，不要猜：蒙对的题会让估算偏高。',
+  },
+  history: {
+    title: '已完成的测试',
+    empty: '还没有完成过测试，测试结果会显示在这里。',
+    score: '答对 {correct} / {total}',
+  },
+  session: {
+    question: '第 {n} 题，共 {total} 题',
+    readPrompt: '这个单词是什么意思？',
+    listenPrompt: '听发音，这个单词是什么意思？',
+    dontKnow: '不认识',
+    ttsHint: '也可以改做阅读词汇量测试，它不需要声音。',
+    allAnswered: '所有题目都已作答。交卷后即可看到结果。',
+    submit: '交卷',
+    newTest: '开始新的测试',
+  },
+  result: {
+    estimate: '估算词汇量',
+    score: '认识 {correct} / {total} 个词',
+    chartTitle: '各词频段认识的比例',
+    band: '第 {from}–{to} 个常用词：认识 {correct} / {asked}',
+    axis: '词频排名：越靠左越常用。',
+    missedTitle: '不认识的词',
+    noMissed: '这次测试的词你全都认识。',
+    missedLater: '不认识的词只保存在做测试的这台设备上，加入生词本或丢弃后就不再显示。',
+    saveAll: '全部加入生词本',
+    saving: '正在加入… {done} / {total}',
+    allSaved: '{count} 个词已全部加入生词本。',
+    partlySaved: '已加入 {saved} / {total} 个词。',
+    back: '返回词汇量测试',
+    dismiss: '丢弃列表',
+    playWord: '播放“{word}”',
+  },
+};

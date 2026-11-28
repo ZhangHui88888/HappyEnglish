@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { DictionaryAccent } from '../src/models/learning';
-import { resolveAudioPath, saveAudio } from './audio-storage';
+import { hasAudioFile, saveAudio } from './audio-storage';
 import { generateSpeech } from './tts-client';
 
 const PRONUNCIATION_CACHE_VERSION = 'surface-v1';
@@ -32,7 +32,7 @@ export async function getPronunciationAudioPath(
     .update(`${PRONUNCIATION_CACHE_VERSION}:${accent}:${voice}:${spokenWord.toLowerCase()}`)
     .digest('hex');
   const relativePath = `dictionary-click/${accent}/${cacheKey}.mp3`;
-  if (await Bun.file(resolveAudioPath(relativePath)).exists()) return relativePath;
+  if (await hasAudioFile(relativePath)) return relativePath;
 
   const existing = pendingPronunciations.get(cacheKey);
   if (existing) return existing;

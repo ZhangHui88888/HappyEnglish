@@ -1,0 +1,113 @@
+export default {
+  title: 'Lernplan',
+  intro:
+    'Plane, was du an jedem Tag übst, hake erledigte Aufgaben ab und starte sie direkt von hier aus.',
+  actions: {
+    generate: 'Plan erstellen',
+    addTask: 'Aufgabe hinzufügen',
+    backToToday: 'Zurück zu heute',
+    previousMonth: 'Vorheriger Monat',
+    nextMonth: 'Nächster Monat',
+    moreActions: 'Weitere Aktionen für „{title}“',
+    saveAsTemplate: 'Als häufige Aufgabe speichern',
+    deletePlan: 'Ganzen Plan löschen',
+    useTemplate: 'Einplanen',
+    deleteNamed: '„{title}“ löschen',
+  },
+  calendar: {
+    daySummary: '{date}, Aufgaben: {count}, erledigt: {done}',
+  },
+  day: {
+    empty: 'An diesem Tag gibt es keine Aufgaben.',
+  },
+  types: {
+    vocabulary: 'Vokabeln',
+    review: 'Wiederholung',
+    listening: 'Intensives Hören',
+    typing: 'Tipptraining',
+    custom: 'Eigene Aufgabe',
+  },
+  repeat: {
+    once: 'Nur an diesem Tag',
+    daily: 'Jeden Tag',
+    dailyUntil: 'Jeden Tag bis {date}',
+  },
+  task: {
+    generated: 'Erstellter Plan',
+    doneHint: 'Alle Kapitel wurden an diesem Tag geübt',
+    chapters: 'Kapitel {list}',
+    missingBook: 'Gelöschtes Vokabelbuch',
+    missingMaterial: 'Gelöschtes Material',
+  },
+  fields: {
+    title: 'Name der Aufgabe',
+    type: 'Art',
+    startDate: 'Startdatum',
+    repeat: 'Wiederholen',
+    endDate: 'Enddatum',
+    endDateHint: 'Optional. Leer lassen, um ohne Ende zu wiederholen.',
+    chapters: 'Vokabelbuch und Kapitel',
+    material: 'Hörmaterial',
+    note: 'Notiz',
+  },
+  errors: {
+    titleRequired: 'Gib einen Namen für die Aufgabe ein.',
+    tooLong: 'Höchstens {max} Zeichen.',
+    dateInvalid: 'Wähle ein gültiges Datum.',
+    endBeforeStart: 'Das Enddatum darf nicht vor dem Startdatum liegen.',
+    tooManyChapters: 'Wähle höchstens {max} Kapitel.',
+    bookRequired: 'Wähle ein Vokabelbuch.',
+    chaptersPerDay: 'Gib eine Zahl von {min} bis {max} ein.',
+    targetAfterStart: 'Das Zieldatum muss nach dem Startdatum liegen.',
+  },
+  dialog: {
+    addTitle: 'Neue Aufgabe',
+    editTitle: 'Aufgabe bearbeiten',
+    fromTemplateTitle: 'Neue Aufgabe aus einer häufigen Aufgabe',
+  },
+  templates: {
+    title: 'Häufige Aufgaben',
+    subtitle:
+      'Speichere Aufgaben, die du oft planst, und füge sie mit einem Klick an einem beliebigen Tag ein.',
+    empty:
+      'Noch keine häufigen Aufgaben. Wähle im Menü einer Aufgabe oder im Aufgabendialog „Als häufige Aufgabe speichern“.',
+    saved: 'Als häufige Aufgabe gespeichert',
+  },
+  generator: {
+    title: 'Plan erstellen',
+    intro: 'Verteile die Kapitel eines Vokabelbuchs auf die kommenden Tage.',
+    chooseBook: 'Vokabelbuch wählen',
+    startChapter: 'Beginnen bei',
+    startChapterAuto: 'Erstes noch nicht geübtes Kapitel',
+    pace: 'Tempo',
+    paces: {
+      chapters: 'Kapitel pro Tag',
+      target: 'Zieldatum',
+    },
+    withReview: 'Zusätzlich eine tägliche Wiederholungsaufgabe anlegen',
+    previewTitle: 'Vorschau des Plans',
+    previewDays: 'Tage',
+    previewChapters: 'Kapitel',
+    previewLastDay: 'Letzter Tag',
+    allPractised:
+      'Alle Kapitel dieses Vokabelbuchs wurden schon geübt. Wähle das Kapitel, bei dem du beginnen willst.',
+    noBooks: 'Es gibt noch keine Vokabelbücher. Lege zuerst unter „{section}“ eines an.',
+    submit: 'Erstellen',
+    taskTitle: '{book} – tägliche Kapitel',
+    reviewTitle: 'Tägliche Wiederholung',
+    replaceHeader: 'Bestehenden Plan ersetzen?',
+    replaceMessage:
+      'Für dieses Vokabelbuch gibt es schon einen erstellten Plan mit Aufgaben am {date} oder später. Beim Ersetzen werden diese Aufgaben samt ihren Häkchen gelöscht, und das lässt sich nicht rückgängig machen. Durch den neuen Plan ersetzen?',
+    replace: 'Ersetzen',
+    created: 'Plan erstellt für {from} – {to}.',
+  },
+  confirm: {
+    deleteTaskHeader: 'Aufgabe löschen',
+    deleteTaskMessage:
+      '„{title}“ löschen? Die Aufgabe verschwindet von allen geplanten Tagen, samt ihren Häkchen.',
+    deletePlanHeader: 'Erstellten Plan löschen',
+    deletePlanMessage: 'Alle Aufgaben des erstellten Plans löschen, zu dem „{title}“ gehört?',
+    deleteTemplateHeader: 'Häufige Aufgabe löschen',
+    deleteTemplateMessage: 'Häufige Aufgabe „{title}“ löschen?',
+  },
+};

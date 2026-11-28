@@ -36,6 +36,7 @@ html[data-appearance] {
     color: var(--ui-muted);
   }
   .side-nav .p-menu-item-link.router-link-active,
+  .side-nav .side-nav-item--active .p-menu-item-link,
   .side-nav .p-menu-item-link:hover,
   .side-rail-item.active {
     background: var(--tsukuyomi-opacity-12);
@@ -127,6 +128,16 @@ html[data-appearance] {
 
 /* Tailwind 的旧深色 utility 不依赖主题，亮色模式在这里作兼容映射。 */
 html[data-appearance='book'] {
+  // Aura's light danger button (white on #ef4444) is below 4.5:1; use the book's own red.
+  --p-button-danger-background: var(--color-danger);
+  --p-button-danger-border-color: var(--color-danger);
+  --p-button-danger-hover-background: #a33a3a;
+  --p-button-danger-hover-border-color: #a33a3a;
+  --p-button-danger-active-background: #8f3333;
+  --p-button-danger-active-border-color: #8f3333;
+  --p-button-outlined-danger-color: var(--color-danger);
+  --p-button-outlined-danger-border-color: var(--color-danger);
+  --p-button-text-danger-color: var(--color-danger);
   [class~='text-moon-50'],
   [class~='text-moon-100'],
   [class~='text-moon-200'] {

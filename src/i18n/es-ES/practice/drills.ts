@@ -1,0 +1,72 @@
+export default {
+  title: 'Ejercicios de escucha',
+  intro:
+    'Ejercicios breves generados automáticamente sobre los detalles que piden los exámenes de comprensión auditiva: números, fechas, códigos y nombres deletreados. Escucha, escribe lo que oyes y compara.',
+  types: {
+    numbers: {
+      name: 'Números y dinero',
+      description: '-teen o -ty, números grandes, decimales, precios y porcentajes.',
+    },
+    dates: {
+      name: 'Fechas y horas',
+      description: 'Días y meses en sus formas habladas, años y horas del reloj.',
+    },
+    codes: {
+      name: 'Teléfonos y códigos',
+      description:
+        'Grupos de cifras leídos con «double» y «oh», códigos postales y referencias de reserva.',
+    },
+    names: {
+      name: 'Nombres deletreados',
+      description: 'Apellidos, nombres de lugares y palabras difíciles, letra por letra.',
+    },
+  },
+  hints: {
+    number: 'Número',
+    decimal: 'Número decimal',
+    price: 'Precio',
+    percentage: 'Porcentaje',
+    date: 'Fecha',
+    year: 'Año',
+    time: 'Hora',
+    phone: 'Número de teléfono',
+    postcode: 'Código postal',
+    reference: 'Código de referencia',
+    surname: 'Apellido',
+    place: 'Nombre de lugar',
+    word: 'Palabra',
+  },
+  view: {
+    choose: 'Elige un ejercicio',
+    count: 'Preguntas por ejercicio',
+    youHear: 'Oyes',
+    youWrite: 'Escribes',
+    startType: 'Empezar: {name}',
+    recent: 'Ejercicios recientes',
+    recentEmpty: 'Todavía no has terminado ningún ejercicio. Elige uno arriba para empezar.',
+    score: 'Aciertos: {correct} de {total}',
+    again: 'Repetir',
+  },
+  session: {
+    placeholder: 'Escribe lo que oyes',
+    dontKnow: 'No lo sé',
+    imeHint:
+      'El método de entrada todavía está componiendo texto. Termina o cambia a la entrada en inglés antes de responder.',
+    youHeard: 'Lo que se ha dicho',
+    alsoAccepted: 'También vale: {forms}',
+    skipped: 'Saltado',
+    noAnswer: 'Sin respuesta',
+    complete: 'Ejercicio terminado',
+    review: 'Para repasar',
+    allRight: '¡Todo bien! ¡Buen trabajo!',
+    newDrill: 'Nuevo ejercicio',
+    practiceMissed: 'Practicar estos otra vez',
+    backToDrills: 'Volver a los ejercicios',
+    saving: 'Guardando el resultado…',
+    saved: 'Resultado guardado',
+    leaveTitle: '¿Salir de este ejercicio?',
+    leaveMessage: 'Tus respuestas hasta ahora no se guardarán.',
+    leave: 'Salir',
+    unknown: 'Este ejercicio no existe.',
+  },
+};

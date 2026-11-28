@@ -1,0 +1,63 @@
+export default {
+  title: '字彙量測驗',
+  kinds: {
+    listening: '聽力字彙量',
+    reading: '閱讀字彙量',
+  },
+  kindHints: {
+    listening: '聽單字的發音，選出它的釋義。',
+    reading: '看單字的拼寫，選出它的釋義。',
+  },
+  overview: {
+    latest: '最近一次的估算',
+    testedOn: '測驗日期：{date}',
+    notTested: '還沒有測驗過',
+    start: '開始測驗',
+    resume: '繼續測驗',
+    unfinished: '{date} 開始的測驗尚未完成',
+    answered: '已作答 {count} / {total} 題',
+    restartHeader: '重新開始這次測驗？',
+    restartMessage:
+      '已作答 {count} / {total} 題。重新開始會清除這些作答，以同一組單字從第 1 題重新測驗。',
+  },
+  explainer: {
+    title: '估算方式',
+    sample:
+      '測驗涵蓋最常用的 {words} 個英文單字，依詞頻分成 {bands} 段，每段 {size} 個單字。每段隨機抽出 {perBand} 個單字，共 {questions} 題。',
+    score: '每段認得的比例乘以 {size}，各段加總後四捨五入到百位，就是你的字彙量估算。',
+    kinds: '聽力測驗衡量你聽得懂的單字，閱讀測驗衡量你看得懂的單字。',
+    honest: '不認得就選「不認得」，不要用猜的：猜對的題目會讓估算偏高。',
+  },
+  history: {
+    title: '已完成的測驗',
+    empty: '還沒有完成過測驗，測驗結果會顯示在這裡。',
+    score: '答對 {correct} / {total}',
+  },
+  session: {
+    question: '第 {n} 題，共 {total} 題',
+    readPrompt: '這個單字是什麼意思？',
+    listenPrompt: '聽發音，這個單字是什麼意思？',
+    dontKnow: '不認得',
+    ttsHint: '也可以改做閱讀字彙量測驗，不需要聲音。',
+    allAnswered: '所有題目都已作答。交卷後就能看到結果。',
+    submit: '交卷',
+    newTest: '開始新的測驗',
+  },
+  result: {
+    estimate: '估算字彙量',
+    score: '認得 {correct} / {total} 個單字',
+    chartTitle: '各詞頻段認得的比例',
+    band: '第 {from}–{to} 個常用單字：認得 {correct} / {asked}',
+    axis: '詞頻排名：越靠左越常用。',
+    missedTitle: '不認得的單字',
+    noMissed: '這次測驗的單字你全都認得。',
+    missedLater: '不認得的單字只保存在做測驗的這台裝置上，加入生字本或捨棄後就不再顯示。',
+    saveAll: '全部加入生字本',
+    saving: '加入中… {done} / {total}',
+    allSaved: '{count} 個單字已全部加入生字本。',
+    partlySaved: '已加入 {saved} / {total} 個單字。',
+    back: '返回字彙量測驗',
+    dismiss: '捨棄清單',
+    playWord: '播放「{word}」',
+  },
+};

@@ -5,6 +5,7 @@ export default {
     library: '書庫',
     books: '書籍',
     bookList: '書籍列表',
+    practice: '練習',
     aiModels: 'AI 模型',
     settings: '設定',
     help: '說明',

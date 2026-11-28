@@ -1,6 +1,6 @@
 # 通用软件项目模板
 
-> 适用于 `E:\projects\software` 下的软件项目初始化。规则体系以 `E:\projects\software\AutoLesson` 为当前基线，并链接长期知识库 `E:\projects\_knowledge`。
+> 适用于 `E:\projects\software` 下的软件项目初始化。规则体系以 `E:\projects\software\myLife` 为当前基线，并链接长期知识库 `E:\projects\_knowledge`。
 
 ## 构建与运行
 
@@ -12,7 +12,7 @@
 
 - **项目类型**：Software
 - **AI Mode**：engineer
-- **参考基线**：`E:\projects\software\AutoLesson`
+- **参考基线**：`E:\projects\software\myLife`
 - **文档模式**：通用软件项目结构，按 `design/`、`tech/`、`test/`、`sql/` 组织。
 - **详细设计**：见 [`docs/tech/技术架构文档.md`](docs/tech/技术架构文档.md)、[`docs/tech/数据库设计文档.md`](docs/tech/数据库设计文档.md) 和 [`docs/README.md`](docs/README.md)。
 

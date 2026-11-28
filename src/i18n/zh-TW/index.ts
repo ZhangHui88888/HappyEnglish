@@ -1,8 +1,10 @@
 import workbench from './workbench';
+import practice from './practice';
 // 繁體中文（zh-TW）文案
 
 export default {
   workbench,
+  practice,
   failed: '操作失敗',
   success: '操作成功',
   languageSettings: {

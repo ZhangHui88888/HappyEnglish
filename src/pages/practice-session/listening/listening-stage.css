@@ -1,0 +1,33 @@
+/* Layout shared by the stages of the listening session (each imports it as scoped styles). */
+
+.listening-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1.1rem;
+  min-height: 18rem;
+  padding: 0.5rem 0 1.5rem;
+}
+
+.listening-stage__error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.listening-stage__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.listening-stage__hint {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 0.8rem;
+  text-align: center;
+}

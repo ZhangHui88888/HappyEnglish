@@ -34,7 +34,8 @@ interface PhoneticRow {
   phonetic_us: string | null;
 }
 
-const RELIABLE_ENTRY_SQL = `(
+/** “可靠词条”过滤条件；要求查询里把 dictionary_entries 起别名为 `e`。 */
+export const RELIABLE_ENTRY_SQL = `(
   cardinality(e.tags) > 0
   OR COALESCE(e.raw_data->>'collins', '0') <> '0'
   OR COALESCE(e.raw_data->>'bnc', '0') <> '0'

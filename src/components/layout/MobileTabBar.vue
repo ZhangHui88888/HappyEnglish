@@ -14,7 +14,7 @@ type Tab = { id: MainNavTab; icon: string; label: string };
 const tabs = computed<Tab[]>(() => [
   { id: 'home', icon: 'pi-home', label: t('workbench.home') },
   { id: 'library', icon: 'pi-book', label: t('workbench.library') },
-  { id: 'vocabulary', icon: 'pi-language', label: '词库' },
+  { id: 'practice', icon: 'pi-pencil', label: t('workbench.practice') },
   { id: 'chat', icon: 'pi-sparkles', label: '月詠' },
   { id: 'ai', icon: 'pi-microchip-ai', label: t('workbench.aiModels') },
   { id: 'settings', icon: 'pi-cog', label: t('workbench.settings') },

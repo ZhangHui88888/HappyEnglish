@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { Paragraph } from '../src/models/novel';
 import type { LearningChapterData, WordAlignment } from '../src/models/learning';
+import { loadChapterParagraphs } from './chapter-content-loader';
 import { getPool, withTransaction } from './database';
 import { prepareChapterVocabulary } from './dictionary-service';
 import { selectedTranslation, splitEnglishSentences } from './text-learning';
@@ -55,16 +56,6 @@ export function validateAlignment(
   };
 }
 
-async function loadChapter(bookId: string, chapterId: string): Promise<Paragraph[]> {
-  const result = await getPool().query<{ content: Paragraph[] }>(
-    'SELECT content FROM chapter_contents WHERE chapter_id = $1 AND book_id = $2',
-    [chapterId, bookId],
-  );
-  const content = result.rows[0]?.content;
-  if (!content) throw new Error('章节不存在或不属于当前书籍');
-  return content;
-}
-
 export async function prepareLearningChapter(
   bookId: string,
   chapterId: string,
@@ -75,7 +66,7 @@ export async function prepareLearningChapter(
   alignmentCount: number;
   vocabularyCount: number;
 }> {
-  const paragraphs = await loadChapter(bookId, chapterId);
+  const paragraphs = await loadChapterParagraphs(bookId, chapterId);
   const paragraphById = new Map(paragraphs.map((paragraph) => [paragraph.id, paragraph]));
   const validated = inputs
     .map((input) => {

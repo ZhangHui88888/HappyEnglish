@@ -1,0 +1,113 @@
+export default {
+  title: 'Plano de estudos',
+  intro:
+    'Planeje o que você vai praticar a cada dia, marque as tarefas concluídas e comece-as direto daqui.',
+  actions: {
+    generate: 'Gerar um plano',
+    addTask: 'Adicionar tarefa',
+    backToToday: 'Voltar para hoje',
+    previousMonth: 'Mês anterior',
+    nextMonth: 'Próximo mês',
+    moreActions: 'Mais ações para “{title}”',
+    saveAsTemplate: 'Salvar como tarefa frequente',
+    deletePlan: 'Excluir o plano inteiro',
+    useTemplate: 'Usar',
+    deleteNamed: 'Excluir “{title}”',
+  },
+  calendar: {
+    daySummary: '{date}, tarefas: {count}, concluídas: {done}',
+  },
+  day: {
+    empty: 'Não há tarefas neste dia.',
+  },
+  types: {
+    vocabulary: 'Vocabulário',
+    review: 'Revisão',
+    listening: 'Escuta intensiva',
+    typing: 'Prática de digitação',
+    custom: 'Tarefa personalizada',
+  },
+  repeat: {
+    once: 'Só nesse dia',
+    daily: 'Todos os dias',
+    dailyUntil: 'Todos os dias até {date}',
+  },
+  task: {
+    generated: 'Plano gerado',
+    doneHint: 'Todos os capítulos foram praticados nesse dia',
+    chapters: 'Capítulos {list}',
+    missingBook: 'Livro de vocabulário excluído',
+    missingMaterial: 'Material excluído',
+  },
+  fields: {
+    title: 'Nome da tarefa',
+    type: 'Tipo',
+    startDate: 'Data de início',
+    repeat: 'Repetição',
+    endDate: 'Data de término',
+    endDateHint: 'Opcional. Deixe em branco para repetir sem fim.',
+    chapters: 'Livro de vocabulário e capítulos',
+    material: 'Material de escuta',
+    note: 'Observação',
+  },
+  errors: {
+    titleRequired: 'Digite um nome para a tarefa.',
+    tooLong: 'No máximo {max} caracteres.',
+    dateInvalid: 'Escolha uma data válida.',
+    endBeforeStart: 'A data de término não pode ser anterior à de início.',
+    tooManyChapters: 'Escolha no máximo {max} capítulos.',
+    bookRequired: 'Escolha um livro de vocabulário.',
+    chaptersPerDay: 'Digite um número de {min} a {max}.',
+    targetAfterStart: 'A data-alvo precisa ser posterior à data de início.',
+  },
+  dialog: {
+    addTitle: 'Nova tarefa',
+    editTitle: 'Editar tarefa',
+    fromTemplateTitle: 'Nova tarefa a partir de uma tarefa frequente',
+  },
+  templates: {
+    title: 'Tarefas frequentes',
+    subtitle:
+      'Salve as tarefas que você planeja com frequência e adicione-as a qualquer dia com um clique.',
+    empty:
+      'Ainda não há tarefas frequentes. Escolha “Salvar como tarefa frequente” no menu de uma tarefa ou na janela da tarefa.',
+    saved: 'Salva como tarefa frequente',
+  },
+  generator: {
+    title: 'Gerar um plano',
+    intro: 'Distribua os capítulos de um livro de vocabulário pelos próximos dias.',
+    chooseBook: 'Escolha um livro de vocabulário',
+    startChapter: 'Começar em',
+    startChapterAuto: 'O primeiro capítulo ainda não praticado',
+    pace: 'Ritmo',
+    paces: {
+      chapters: 'Capítulos por dia',
+      target: 'Data-alvo',
+    },
+    withReview: 'Adicionar também uma tarefa de revisão diária',
+    previewTitle: 'Prévia do plano',
+    previewDays: 'Dias',
+    previewChapters: 'Capítulos',
+    previewLastDay: 'Último dia',
+    allPractised:
+      'Todos os capítulos deste livro já foram praticados. Escolha o capítulo em que você quer começar.',
+    noBooks: 'Ainda não há livros de vocabulário. Adicione um primeiro em “{section}”.',
+    submit: 'Gerar',
+    taskTitle: '{book}: capítulos diários',
+    reviewTitle: 'Revisão diária',
+    replaceHeader: 'Substituir o plano existente?',
+    replaceMessage:
+      'Este livro já tem um plano gerado com tarefas em {date} ou depois. Ao substituir, essas tarefas são excluídas junto com as marcações, e isso não pode ser desfeito. Quer substituí-las pelo novo plano?',
+    replace: 'Substituir',
+    created: 'Plano criado de {from} a {to}.',
+  },
+  confirm: {
+    deleteTaskHeader: 'Excluir tarefa',
+    deleteTaskMessage:
+      'Excluir “{title}”? Ela some de todos os dias planejados, junto com as marcações.',
+    deletePlanHeader: 'Excluir o plano gerado',
+    deletePlanMessage: 'Excluir todas as tarefas do plano gerado ao qual “{title}” pertence?',
+    deleteTemplateHeader: 'Excluir tarefa frequente',
+    deleteTemplateMessage: 'Excluir a tarefa frequente “{title}”?',
+  },
+};

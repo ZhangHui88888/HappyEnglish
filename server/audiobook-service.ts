@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import type { Novel, Paragraph } from '../src/models/novel';
 import type { AudiobookManifest, MediaStatus } from '../src/models/learning';
+import { loadChapterParagraphs } from './chapter-content-loader';
 import { getPool, withTransaction } from './database';
 import { buildNarrationSegments, translationSourceHash } from './text-learning';
 import { wakeMediaJobWorker } from './media-job-worker';
@@ -33,16 +34,6 @@ function validateSpeed(value: number | undefined): number {
     throw new Error('听书合成速度必须在 0.5 至 2.0 之间');
   }
   return Number(speed.toFixed(2));
-}
-
-async function loadChapter(bookId: string, chapterId: string): Promise<Paragraph[]> {
-  const result = await getPool().query<{ content: Paragraph[] }>(
-    'SELECT content FROM chapter_contents WHERE chapter_id = $1 AND book_id = $2',
-    [chapterId, bookId],
-  );
-  const content = result.rows[0]?.content;
-  if (!content) throw new Error('章节不存在或不属于当前书籍');
-  return content;
 }
 
 function currentChapterPriority(ordinal: number): number {
@@ -140,7 +131,7 @@ export async function prepareAudiobookChapter(options: {
 }): Promise<AudiobookManifest> {
   const voiceId = validateVoice(options.voiceId);
   const speed = validateSpeed(options.speed);
-  const paragraphs = await loadChapter(options.bookId, options.chapterId);
+  const paragraphs = await loadChapterParagraphs(options.bookId, options.chapterId);
   const sourceHash = translationSourceHash(paragraphs);
   const drafts = buildNarrationSegments(paragraphs);
   if (drafts.length === 0) throw new Error('当前章节没有可朗读的英文译文');

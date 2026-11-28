@@ -1,0 +1,88 @@
+export default {
+  title: 'タイピング練習',
+  view: {
+    subtitle: '学習中の単語や文章を使って、正確さを保ちながらタイピングの速度を上げましょう。',
+    sourceTitle: '練習する内容',
+    modeTitle: 'モード',
+    historyTitle: '最近の記録',
+    historyEmpty: 'まだタイピングの記録はありません。終えた練習はここに表示されます。',
+    historyBest: '最高速度：{count} WPM',
+    customLabel: '自分の単語',
+    customPlaceholder:
+      '1 行に 1 つの単語またはフレーズを入力します。タブの後ろや中国語の意味は無視されます。',
+    customCount: '{count} 件',
+    customKept: 'このブラウザのタブを閉じるまで保存されます。',
+  },
+  sources: {
+    errors: '間違えた単語',
+    chapter: '単語帳のチャプター',
+    custom: '自分の単語',
+    material: '精聴の教材',
+  },
+  sourceHints: {
+    errors: '間違いノートからランダムに最大 {count} 語を出題します。',
+    chapter: '1 つのチャプターの単語を単語帳の順に出題します。',
+    custom: '自分で入力した単語、フレーズ、短い文章です。',
+    material: '精聴の教材の文を出題します。',
+  },
+  modes: {
+    normal: 'ノーマル',
+    game: 'ワードレイン',
+  },
+  modeHints: {
+    normal: '文章全体を入力します。速度・正答率・画面キーボードをリアルタイムで表示します。',
+    game: 'アーケードゲームです。落ちてくる単語を地面に届く前に消しましょう。',
+  },
+  stats: {
+    wpm: '速度（WPM）',
+    errors: 'ミス',
+    characters: '文字数',
+    score: 'スコア',
+    level: 'レベル',
+    lives: 'ライフ',
+    combo: 'コンボ',
+  },
+  session: {
+    ieltsGoal: 'IELTS（コンピューター版）ライティング：{count} WPM 以上を目指しましょう',
+    startHint: '準備ができたら入力を始めてください。最初のキーで計測が始まります。',
+    imeHint:
+      '入力メソッドが変換中です。英語入力に切り替えると続けられます。計測は一時停止しています。',
+    focusHint: 'ここをクリックまたはタップすると入力を続けられます。',
+    paused: '一時停止中',
+    pausedHint: 'Esc キーを押すか「再開」を選ぶと続けられます。',
+    resume: '再開',
+    finish: '終了',
+    shortened: '文章が長いため、今回は最初の {count} 文字を使います。',
+    invalidLink: 'このタイピング練習のリンクは不完全です。戻って練習する内容を選び直してください。',
+    emptyErrors:
+      '間違いノートにまだ単語がありません。単語練習で間違えた単語が自動的に追加されます。',
+    emptyCustom: '練習できる自分の単語がありません。戻って単語を入力してください。',
+    emptyText: 'この練習内容には英語キーボードで入力できる文字がありません。',
+    textLabel: '入力する文章',
+    inputLabel: 'タイピング入力欄',
+  },
+  game: {
+    rules:
+      '落ちてくる単語の文字を入力すると、その単語が消えます。単語が地面に届くたびにライフが 1 つ減ります（ライフは {lives} つです）。{words} 語消すごとに落下が速くなり、ミスなく続けて消すと得点の倍率が上がります。',
+    field: '落ちてくる単語',
+    levelValue: 'レベル {level}',
+    multiplier: '×{count}',
+    livesValue: '残りライフ {count}',
+  },
+  result: {
+    titleNormal: '練習完了',
+    titleGame: 'ゲームオーバー',
+    titleStopped: 'ゲームを途中で終了しました',
+    goalReached: 'IELTS の目安である {count} WPM に到達しました。',
+    goalMissing: 'IELTS の目安 {count} WPM まであと {missing} WPM です。',
+    saving: '結果を保存しています…',
+    saved: '結果を記録に保存しました。',
+    notSaved: '何も入力されなかったため、今回の記録は保存していません。',
+    again: 'もう一度',
+  },
+  history: {
+    wpm: '{count} WPM',
+    score: '{count} 点',
+    noValue: '—',
+  },
+};

@@ -3,6 +3,7 @@ import { getPool, withTransaction } from './database';
 import { upsertBook, upsertChapterContent } from './library-persistence';
 import { handleLearningApiRequest } from './learning-api-handler';
 import { prepareLearningChapter } from './learning-service';
+import { handlePracticeApiRequest } from './practice/practice-api-handler';
 
 const MAX_REQUEST_BYTES = 25 * 1024 * 1024;
 type JsonObject = Record<string, unknown>;
@@ -251,6 +252,8 @@ export async function handleLibraryRequest(request: Request): Promise<Response> 
   const pathname = new URL(request.url).pathname;
   const learningResponse = await handleLearningApiRequest(request);
   if (learningResponse) return learningResponse;
+  const practiceResponse = await handlePracticeApiRequest(request);
+  if (practiceResponse) return practiceResponse;
   for (const routeHandler of routeHandlers) {
     const result = await routeHandler(request, pathname);
     if (result) return result;

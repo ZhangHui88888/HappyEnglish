@@ -1,62 +1,73 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useVocabularyStore } from 'src/stores/vocabulary';
+import { useI18n } from 'vue-i18n';
 import Popover from 'primevue/popover';
 import ProgressSpinner from 'primevue/progressspinner';
+import WordCardLearningActions from 'src/components/novel/WordCardLearningActions.vue';
 import type { DictionaryAccent, DictionaryEntry, WordSelectionContext } from 'src/models/learning';
+import { normalizePhonetic, stripPosPrefixes } from 'src/shared/dictionary-format';
+import { toWordKey } from 'src/shared/practice-words';
 
 const props = defineProps<{
   entry: DictionaryEntry | null;
-  context: WordSelectionContext | null;
+  context?: WordSelectionContext | null;
+  /** The looked-up word when there is no reader selection; names it when the dictionary has none. */
+  word?: string;
   loading: boolean;
   error?: string;
 }>();
 
-const vocabulary = useVocabularyStore();
-const mastered = computed(() => (props.entry ? vocabulary.isMastered(props.entry.id) : false));
-const toggleMastered = () => {
-  if (props.entry) vocabulary.setMastered(props.entry.id, !mastered.value);
-};
+const { t } = useI18n();
+// The reader selection, else the looked-up word, else (lookups by entry) the headword itself.
+const clickedWord = computed(
+  () => props.context?.word ?? props.word ?? props.entry?.headword ?? '',
+);
+const showHeadword = computed(
+  () => !!props.entry && toWordKey(clickedWord.value) !== toWordKey(props.entry.headword),
+);
 
 const emit = defineEmits<{
   playAudio: [word: string, accent: DictionaryAccent];
 }>();
 const popover = ref<InstanceType<typeof Popover> | null>(null);
 const open = (event: Event) => popover.value?.show(event);
-const formatPhonetic = (value?: string) => {
-  if (!value) return '';
-  const normalized = value.replace(/'/g, 'ˈ').replace(/:/g, 'ː').replace(/ә/g, 'ə');
-  return normalized.includes('/') || normalized.includes('[') || normalized.includes(']')
-    ? normalized
-    : `/${normalized}/`;
-};
-const canPlayAudio = (_entry: DictionaryEntry, _accent: DictionaryAccent) => true;
-const audioStatusLabel = (entry: DictionaryEntry, accent: DictionaryAccent) => {
-  void entry;
-  void accent;
-  return '播放当前词形发音';
-};
-const formatDefinition = (entry: DictionaryEntry) => {
-  const definition = entry.definitionZh || entry.definitionEn;
-  if (!definition) return '暂无释义';
-  const parts = new Set(entry.partsOfSpeech.map((part) => part.toLowerCase()));
-  return definition
-    .split(/\r?\n/)
-    .map((line) =>
-      line.replace(/^\s*([a-z]{1,6})\.\s+/i, (prefix, part: string) =>
-        parts.has(part.toLowerCase()) ? '' : prefix,
-      ),
-    )
-    .join('\n');
-};
-const audioHint = (entry: DictionaryEntry) => {
-  if (entry.audio.length === 0) return '发音尚未生成';
-  if (entry.audio.some((audio) => audio.status === 'pending' || audio.status === 'processing')) {
-    return '部分发音准备中';
+
+const pronunciations = computed(() => {
+  const entry = props.entry;
+  const word = clickedWord.value;
+  return [
+    {
+      accent: 'en-GB' as const,
+      label: t('practice.vocabulary.card.uk'),
+      phonetic: normalizePhonetic(entry?.phoneticUk),
+      action: t('practice.vocabulary.card.playUk', { word }),
+    },
+    {
+      accent: 'en-US' as const,
+      label: t('practice.vocabulary.card.us'),
+      phonetic: normalizePhonetic(entry?.phoneticUs),
+      action: t('practice.vocabulary.card.playUs', { word }),
+    },
+  ];
+});
+const definition = computed(() => {
+  const entry = props.entry;
+  const text = entry?.definitionZh || entry?.definitionEn;
+  return entry && text
+    ? stripPosPrefixes(text, entry.partsOfSpeech)
+    : t('practice.common.wordCard.noDefinition');
+});
+const audioHint = computed(() => {
+  const audio = props.entry?.audio ?? [];
+  if (audio.length === 0) return t('practice.vocabulary.card.audioMissing');
+  if (audio.some((item) => item.status === 'pending' || item.status === 'processing')) {
+    return t('practice.vocabulary.card.audioPreparing');
   }
-  if (entry.audio.some((audio) => audio.status === 'failed')) return '部分发音生成失败';
+  if (audio.some((item) => item.status === 'failed')) {
+    return t('practice.vocabulary.card.audioFailed');
+  }
   return '';
-};
+});
 defineExpose({ open });
 </script>
 
@@ -65,71 +76,47 @@ defineExpose({ open });
     <article class="word-card" aria-live="polite">
       <div v-if="loading" class="word-card__state">
         <ProgressSpinner style="width: 2rem; height: 2rem" stroke-width="5" />
-        <span>正在读取本地词典…</span>
+        <span>{{ t('practice.vocabulary.card.loading') }}</span>
       </div>
       <div v-else-if="error" class="word-card__state word-card__error">{{ error }}</div>
       <template v-else-if="entry">
         <header class="word-card__header">
-          <div>
-            <strong>{{ context?.word }}</strong>
-            <span v-if="entry.headword !== context?.word.toLowerCase()"
-              >→ {{ entry.headword }}</span
-            >
+          <div lang="en">
+            <strong>{{ clickedWord }}</strong>
+            <span v-if="showHeadword">→ {{ entry.headword }}</span>
           </div>
-          <span v-if="entry.isIelts" class="word-card__ielts">IELTS</span>
+          <span v-if="entry.isIelts" class="word-card__ielts">{{
+            t('practice.vocabulary.card.ielts')
+          }}</span>
         </header>
         <div class="word-card__pronunciations">
           <button
+            v-for="item in pronunciations"
+            :key="item.accent"
             type="button"
-            :disabled="!canPlayAudio(entry, 'en-GB')"
-            :title="audioStatusLabel(entry, 'en-GB')"
-            :aria-label="`${audioStatusLabel(entry, 'en-GB')}：英式 ${context?.word ?? ''}`"
-            @click="emit('playAudio', context?.word ?? entry.headword, 'en-GB')"
+            :title="item.action"
+            :aria-label="item.action"
+            @click="emit('playAudio', clickedWord, item.accent)"
           >
-            <i class="pi pi-volume-up" /> 英 {{ formatPhonetic(entry.phoneticUk) }}
-          </button>
-          <button
-            type="button"
-            :disabled="!canPlayAudio(entry, 'en-US')"
-            :title="audioStatusLabel(entry, 'en-US')"
-            :aria-label="`${audioStatusLabel(entry, 'en-US')}：美式 ${context?.word ?? ''}`"
-            @click="emit('playAudio', context?.word ?? entry.headword, 'en-US')"
-          >
-            <i class="pi pi-volume-up" /> 美 {{ formatPhonetic(entry.phoneticUs) }}
+            <i class="pi pi-volume-up" aria-hidden="true" /> {{ item.label }} {{ item.phonetic }}
           </button>
         </div>
         <div v-if="entry.partsOfSpeech.length" class="word-card__parts">
           <span v-for="part in entry.partsOfSpeech" :key="part">{{ part }}</span>
         </div>
         <p class="word-card__definition">
-          {{ formatDefinition(entry) }}
+          {{ definition }}
         </p>
         <div v-if="context?.sourceText" class="word-card__context">
-          <small>当前对应</small>
+          <small>{{ t('practice.vocabulary.card.sourceText') }}</small>
           <p>{{ context.sourceText }}</p>
         </div>
-        <div v-if="audioHint(entry)" class="word-card__hint">{{ audioHint(entry) }}</div>
-        <footer class="word-card__learning">
-          <button
-            type="button"
-            class="word-card__mastery"
-            :class="{ 'is-mastered': mastered }"
-            :aria-pressed="mastered"
-            :aria-label="mastered ? '已掌握，移回待学习' : '标记已掌握'"
-            @click="toggleMastered"
-          >
-            <i :class="mastered ? 'pi pi-check-circle' : 'pi pi-check'" aria-hidden="true" />
-            {{ mastered ? '已掌握 · 撤销' : '标记已掌握' }}
-          </button>
-          <small>{{
-            mastered ? '所有词库已同步，不再高亮此词' : '同步所有词库中的同一单词'
-          }}</small>
-        </footer>
-        <p v-if="vocabulary.storageError" role="alert">{{ vocabulary.storageError }}</p>
+        <div v-if="audioHint" class="word-card__hint">{{ audioHint }}</div>
+        <WordCardLearningActions :entry="entry" />
       </template>
       <div v-else class="word-card__state">
-        <strong>{{ context?.word }}</strong>
-        <span>本地词典未收录该词，不生成推测释义。</span>
+        <strong lang="en">{{ clickedWord }}</strong>
+        <span>{{ t('practice.vocabulary.card.notFound') }}</span>
       </div>
     </article>
   </Popover>
@@ -195,9 +182,9 @@ defineExpose({ open });
   color: inherit;
   cursor: pointer;
 }
-.word-card__pronunciations button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
+.word-card__pronunciations button:focus-visible {
+  outline: 2px solid var(--primary-opacity-100);
+  outline-offset: 2px;
 }
 .word-card__parts span {
   margin-top: 0.75rem;
@@ -231,39 +218,5 @@ defineExpose({ open });
 }
 .word-card__error {
   color: #fca5a5;
-}
-.word-card__learning {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.65rem;
-  margin-top: 1rem;
-  padding-top: 0.85rem;
-  border-top: 1px solid var(--primary-opacity-15);
-}
-.word-card__learning small {
-  color: var(--moon-opacity-60);
-  font-size: 0.75rem;
-}
-.word-card__mastery {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.55rem 0.8rem;
-  border: 1px solid var(--primary-opacity-30);
-  border-radius: 8px;
-  color: var(--primary-opacity-100);
-  background: var(--primary-opacity-10);
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.85rem;
-}
-.word-card__mastery:hover,
-.word-card__mastery.is-mastered {
-  background: var(--primary-opacity-20);
-}
-.word-card__mastery:focus-visible {
-  outline: 2px solid var(--primary-opacity-100);
-  outline-offset: 3px;
 }
 </style>

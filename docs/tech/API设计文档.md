@@ -6,6 +6,8 @@
 
 当前实现本机单用户书库 API，默认只监听 `127.0.0.1:8791`。Vite 开发环境以 `/api` 反向代理；因此内置与外部浏览器无需各自配置 CORS。
 
+2026-11-28 新增练习模块 `/api/practice`（61 个端点：词书、会话、学习记录、例句与语音、统计、精听、学习计划、词汇量测试、AI 小故事），接口明细单独维护在 [练习模块API.md](./练习模块API.md)。
+
 ## 认证与权限
 
 | 项目     | 约定                 | 状态   |
@@ -16,9 +18,10 @@
 
 ## 命名空间
 
-| 命名空间 | 用途         | 状态   |
-| -------- | ------------ | ------ |
-| `/api`   | 本机书库数据 | 已实现 |
+| 命名空间        | 用途                                                       | 状态   |
+| --------------- | ---------------------------------------------------------- | ------ |
+| `/api`          | 本机书库数据                                               | 已实现 |
+| `/api/practice` | 练习模块，见 [练习模块API.md](./练习模块API.md)            | 已实现 |
 
 ## 通用响应
 
@@ -31,7 +34,7 @@
 | 路径与字段命名     | 路径使用 kebab-case，JSON 字段使用 camelCase                                                | 已实现 |
 | 时间格式与时区     | ISO 8601/UTC；音频时间轴使用整数毫秒                                                        | 已实现 |
 | 分页参数与响应结构 | 目录按卷固定每页 10 章；学习与媒体清单按章节返回                                            | 已实现 |
-| 错误码与错误响应   | `400` 参数错误、`404` 资源/音频未就绪、`409` 书籍归属冲突、`503` TTS 不可用；响应含 `error` | 已实现 |
+| 错误码与错误响应   | `400` 参数错误、`404` 资源/音频未就绪、`409` 书籍归属冲突、`503` TTS 不可用；响应含 `error`。练习模块另带机器可读的 `code`，POST 非 JSON 返回 `415` | 已实现 |
 | 幂等性与重复提交   | 章节准备按译文/声线/速度哈希复用；媒体任务按资源唯一键去重                                  | 已实现 |
 
 ## 接口清单
@@ -46,6 +49,8 @@
 | 章节     | POST/DELETE    | `/api/chapter-contents/batch`               | 批量读取或删除章节正文            | 已实现 |
 | 词典     | GET            | `/api/dictionary/lookup?word=...`           | 词形归一后读取本地词条与发音状态  | 已实现 |
 | 词典     | GET            | `/api/dictionary/entries/:id/audio/:accent` | 返回已生成英式/美式单词音频       | 已实现 |
+| 词典     | GET            | `/api/dictionary/pronunciation?word=&accent=` | 按实际词形生成并缓存单词发音（词卡点击发音、练习单词发音） | 已实现 |
+| 词库     | GET            | `/api/vocabulary/ielts`                     | 雅思词库词条（阅读高亮词库页）    | 已实现 |
 | 学习数据 | GET            | `/api/learning/chapters/:id`                | 获取中英对齐与本章 IELTS 词形索引 | 已实现 |
 | 学习数据 | POST           | `/api/learning/chapters/:id/prepare`        | 重建句子、词表并保存已校验对齐    | 已实现 |
 | 听书     | POST           | `/api/audiobook/chapters/:id/prepare`       | 创建或复用本章音频任务            | 已实现 |
@@ -53,6 +58,7 @@
 | 媒体     | GET            | `/api/media/:assetId`                       | Range 读取本地听书音频            | 已实现 |
 | 任务     | GET            | `/api/jobs/:jobId`                          | 查询持久化媒体任务                | 已实现 |
 | TTS      | GET            | `/api/tts/health`                           | 检查 Kokoro 服务                  | 已实现 |
+| 练习     | 多种           | `/api/practice/**`                          | 练习模块 61 个端点，见 [练习模块API.md](./练习模块API.md) | 已实现 |
 
 ## 学习接口约定
 
@@ -75,7 +81,8 @@
 
 - 本机单用户接口，无认证；只读现有词典中带 `ielts` 标签的词条，不触发音频生成。
 - 返回 `{ entries: [{ id, headword, definitionZh }] }`，按词头排序；没有词库数据时返回空数组。
-- 分组、搜索、分页在前端执行。掌握记录和词库选择由 Pinia 管理，持久化到当前浏览器 localStorage 的 `happyenglish-vocabulary-preferences`，无数据库结构变更。
+- 分组、搜索、分页在前端执行。词库选择和掌握记录的本机副本由 Pinia 管理，保存在当前浏览器 localStorage 的 `happyenglish-vocabulary-preferences`。
+- 2026-11-28 起掌握记录以本机数据库 `learner_words.is_mastered` 为准（与练习模块共用）：`useVocabularyStore` 仍是同步门面，应用启动时 `hydrate()` 一次——首次把浏览器里的旧记录经 `POST /api/practice/words/mastered-entry-ids/import` 上传（成功后写入 `happyenglish-vocabulary-mastery-uploaded-v1`），再用 `GET /api/practice/words/mastered-entry-ids` 下载并与未确认的本地修改合并；之后每次修改发送 `PUT /api/practice/words/mastery { entryId, mastered }`。服务器未确认的修改存在同一 localStorage 键的 `pendingMastery` 里，下次启动重发。词卡新增“加入生词本”（`PUT /api/practice/words/favorite`）。
 
 ### `POST /api/learning/chapters/:id/prepare`
 

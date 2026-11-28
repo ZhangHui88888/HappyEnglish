@@ -93,7 +93,7 @@ onUnmounted(() => {
 const topNav = computed<NavEntry[]>(() => [
   { label: t('workbench.home'), icon: 'pi pi-home', path: '/', tab: 'home' },
   { label: t('workbench.bookList'), icon: 'pi pi-book', path: '/books', tab: 'library' },
-  { label: '词库', icon: 'pi pi-language', path: '/vocabulary', tab: 'vocabulary' },
+  { label: t('workbench.practice'), icon: 'pi pi-pencil', path: '/practice', tab: 'practice' },
   { label: t('workbench.aiModels'), icon: 'pi pi-sparkles', path: '/ai', tab: 'ai' },
 ]);
 
@@ -110,6 +110,8 @@ const toMenuItems = (entries: NavEntry[]): MenuItem[] =>
   entries.map((entry) => ({
     label: entry.label,
     icon: entry.icon,
+    // Menu items navigate by command, so router-link-active never applies: mark the current area.
+    class: activeTab.value === entry.tab ? 'side-nav-item--active' : '',
     command: () => navigate(entry.path),
   }));
 

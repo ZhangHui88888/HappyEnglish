@@ -12,7 +12,9 @@ export default defineBoot(({ app }: any) => {
     theme: {
       preset: TsukuyomiPreset,
       options: {
-        darkModeSelector: 'html:not([data-appearance="book"])',
+        // A custom selector is nested as `selector { :root, :host { … } }` by @primeuix/styled and never
+        // matches; the [CSS] template puts the dark variables straight on <html> (default: moonlit).
+        darkModeSelector: 'html:not([data-appearance="book"]){[CSS]}',
         cssLayer: false,
       },
     },

@@ -1,0 +1,85 @@
+export default {
+  title: 'Listening session',
+  modes: {
+    marking: 'Marking',
+    dictation: 'Sentence dictation',
+    playback: 'Audio playback',
+  },
+  scopes: {
+    review: 'Review',
+    errors: 'Sentence mistakes',
+  },
+  progress: '{current} / {total}',
+  sentenceNumber: 'Sentence {n}',
+  fromMaterial: 'From “{title}”',
+  backToListening: 'Back to intensive listening',
+  empty: {
+    review:
+      'Nothing to review: no sentence is rated fuzzy or lost, and every dictation is perfect.',
+    errors: 'There are no sentence mistakes. Dictate a few sentences first.',
+  },
+  toolbar: {
+    options: 'Listening options',
+    report: 'Report',
+  },
+  options: {
+    slowSpeed: 'Slow speed',
+    autoPlay: 'Play each sentence automatically',
+  },
+  audio: {
+    slow: 'Slow',
+    stop: 'Stop',
+  },
+  source: {
+    show: 'Show source text',
+    hide: 'Hide source text',
+  },
+  marking: {
+    prompt: 'Listen, then rate how much you understood.',
+    ratingGroup: 'How much did you understand?',
+    hints: {
+      understood: '80% or more',
+      fuzzy: 'Only parts of it',
+      lost: 'Little or nothing',
+    },
+    lastRating: 'Last time: {rating}',
+  },
+  dictation: {
+    prompt: 'Type the sentence you hear.',
+    placeholder: 'Type what you hear…',
+    keyHint: 'Enter submits · Shift+Enter starts a new line',
+    imeHint: 'Your input method is still composing. Enter and shortcuts wait until you finish.',
+    names: 'Names in this sentence (not scored):',
+    score: '{matched} of {total} words right',
+    accept: 'Count it as right',
+    accepted: 'Counted as right',
+    tryAgain: 'Try again',
+    expected: 'should be: {word}',
+    status: {
+      match: 'Correct',
+      wrong: 'Wrong word',
+      missing: 'Missing',
+      extra: 'Extra',
+      given: 'Given, not scored',
+    },
+  },
+  playback: {
+    list: 'Sentences',
+    jump: 'Play from sentence {n}',
+    loopOne: 'Repeat sentence',
+    showEnglish: 'Show English',
+    hideEnglish: 'Hide English',
+  },
+  report: {
+    title: 'Report',
+    finished: 'You reached the end of this session.',
+    unrated: 'Not rated',
+    averageAccuracy: 'Average dictation accuracy',
+    noDictation: 'No dictation yet',
+    reviewTitle: 'Fuzzy, lost and imperfect sentences',
+    reviewEmpty: 'Nothing left to review. Well done!',
+    dictationScore: 'Dictation {percent}%',
+    practiceAgain: 'Practice these again',
+    saveFailed: 'Your study time could not be saved.',
+  },
+};

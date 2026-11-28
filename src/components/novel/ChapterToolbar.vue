@@ -10,6 +10,7 @@ import { getChapterBilingualDisplayTitle } from 'src/utils';
 import { useUiStore } from 'src/stores/ui';
 import ToolbarBadgeButton from 'src/components/novel/ToolbarBadgeButton.vue';
 import ReaderFullscreenButton from 'src/components/novel/ReaderFullscreenButton.vue';
+import { useReaderListeningLink } from 'src/composables/practice/listening/useReaderListeningLink';
 import ReadingModeControl from './ReadingModeControl.vue';
 
 interface EditModeOption {
@@ -85,6 +86,10 @@ const localizedTranslationMenu = computed(() =>
 );
 const uiStore = useUiStore();
 const isToolbarExpanded = ref(false);
+const { disabled: listeningDisabled, open: openListening } = useReaderListeningLink(
+  () => props.book,
+  () => props.selectedChapter,
+);
 
 const handleEditModeChange = (value: EditMode) => {
   emit('update:editMode', value);
@@ -348,6 +353,22 @@ const translationClickLockTitle = computed(() =>
             class="!w-8 !h-8 text-moon/70 hover:text-moon"
             :title="t('workbench.translationSettings')"
             @click="(event: Event) => emit('toggleSpecialInstructions', event)"
+          />
+        </div>
+        <div class="toolbar-divider" aria-hidden="true"></div>
+
+        <!-- 精听：在这一组工具里（主行放不下时它会把右侧按钮挤出可视区） -->
+        <div class="toolbar-group">
+          <Button
+            icon="pi pi-headphones"
+            rounded
+            text
+            size="small"
+            class="reader-listening-button !w-8 !h-8 text-moon/70 hover:text-moon"
+            :title="t('practice.listening.reader.button')"
+            :aria-label="t('practice.listening.reader.button')"
+            :disabled="listeningDisabled"
+            @click="openListening"
           />
         </div>
         <div v-if="$slots.audio" class="toolbar-divider" aria-hidden="true"></div>

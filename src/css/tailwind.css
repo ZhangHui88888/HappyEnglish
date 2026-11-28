@@ -123,6 +123,16 @@
       linear-gradient(135deg, #d4b98a 0%, #f4e6c7 45%, #cfad78 100%);
     background-attachment: fixed;
   }
+
+  /* Latin text — a Latin UI language, or English content marked lang="en" inside a CJK UI — gets a
+     Latin-first stack, so ’ … are not drawn with the CJK font's full-width glyphs. :where() keeps the
+     second selector at zero specificity: text with its own font (the reader) keeps it. */
+  html:is(:lang(en), :lang(de), :lang(fr), :lang(es), :lang(pt)) :is(body, #q-app, .font-ui),
+  :where(:not(html)[lang^='en']) {
+    font-family:
+      -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, 'Noto Sans SC',
+      'PingFang SC', 'Hiragino Sans GB', sans-serif;
+  }
 }
 
 /* 阅读区是书籍主题的视觉重心：纸张本身有轻微暖色渐变，但不使用纹理图片，

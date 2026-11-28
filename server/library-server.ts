@@ -11,6 +11,8 @@ await startMediaJobWorker();
 Bun.serve({
   hostname,
   port,
+  // 默认 10 秒：首次生成内置词书、同步合成语音等请求会被提前断开。
+  idleTimeout: 60,
   async fetch(request) {
     try {
       return await handleLibraryRequest(request);

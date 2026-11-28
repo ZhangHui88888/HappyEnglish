@@ -5,6 +5,7 @@ export default {
     library: 'Biblioteca',
     books: 'Libros',
     bookList: 'Lista de libros',
+    practice: 'Práctica',
     aiModels: 'Modelos de IA',
     settings: 'Ajustes',
     help: 'Ayuda',

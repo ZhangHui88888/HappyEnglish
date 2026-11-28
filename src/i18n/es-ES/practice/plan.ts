@@ -1,0 +1,113 @@
+export default {
+  title: 'Plan de estudio',
+  intro:
+    'Planifica qué practicas cada día, marca las tareas terminadas y empiézalas directamente desde aquí.',
+  actions: {
+    generate: 'Generar un plan',
+    addTask: 'Añadir tarea',
+    backToToday: 'Volver a hoy',
+    previousMonth: 'Mes anterior',
+    nextMonth: 'Mes siguiente',
+    moreActions: 'Más acciones para «{title}»',
+    saveAsTemplate: 'Guardar como tarea frecuente',
+    deletePlan: 'Eliminar todo el plan',
+    useTemplate: 'Usar',
+    deleteNamed: 'Eliminar «{title}»',
+  },
+  calendar: {
+    daySummary: '{date}, tareas: {count}, hechas: {done}',
+  },
+  day: {
+    empty: 'No hay tareas este día.',
+  },
+  types: {
+    vocabulary: 'Vocabulario',
+    review: 'Repaso',
+    listening: 'Escucha intensiva',
+    typing: 'Práctica de mecanografía',
+    custom: 'Tarea personalizada',
+  },
+  repeat: {
+    once: 'Solo ese día',
+    daily: 'Todos los días',
+    dailyUntil: 'Todos los días hasta el {date}',
+  },
+  task: {
+    generated: 'Plan generado',
+    doneHint: 'Ese día se practicaron todos los capítulos',
+    chapters: 'Capítulos {list}',
+    missingBook: 'Libro de vocabulario eliminado',
+    missingMaterial: 'Material eliminado',
+  },
+  fields: {
+    title: 'Nombre de la tarea',
+    type: 'Tipo',
+    startDate: 'Fecha de inicio',
+    repeat: 'Repetición',
+    endDate: 'Fecha de fin',
+    endDateHint: 'Opcional. Déjala vacía para repetir sin fin.',
+    chapters: 'Libro de vocabulario y capítulos',
+    material: 'Material de escucha',
+    note: 'Nota',
+  },
+  errors: {
+    titleRequired: 'Escribe un nombre para la tarea.',
+    tooLong: 'Como máximo {max} caracteres.',
+    dateInvalid: 'Elige una fecha válida.',
+    endBeforeStart: 'La fecha de fin no puede ser anterior a la de inicio.',
+    tooManyChapters: 'Elige como máximo {max} capítulos.',
+    bookRequired: 'Elige un libro de vocabulario.',
+    chaptersPerDay: 'Escribe un número entre {min} y {max}.',
+    targetAfterStart: 'La fecha objetivo debe ser posterior a la de inicio.',
+  },
+  dialog: {
+    addTitle: 'Nueva tarea',
+    editTitle: 'Editar tarea',
+    fromTemplateTitle: 'Nueva tarea a partir de una tarea frecuente',
+  },
+  templates: {
+    title: 'Tareas frecuentes',
+    subtitle:
+      'Guarda las tareas que planificas a menudo y añádelas a cualquier día con un solo clic.',
+    empty:
+      'Aún no hay tareas frecuentes. Elige «Guardar como tarea frecuente» en el menú de una tarea o en el cuadro de la tarea.',
+    saved: 'Guardada como tarea frecuente',
+  },
+  generator: {
+    title: 'Generar un plan',
+    intro: 'Reparte los capítulos de un libro de vocabulario entre los próximos días.',
+    chooseBook: 'Elige un libro de vocabulario',
+    startChapter: 'Empezar en',
+    startChapterAuto: 'El primer capítulo aún sin practicar',
+    pace: 'Ritmo',
+    paces: {
+      chapters: 'Capítulos por día',
+      target: 'Fecha objetivo',
+    },
+    withReview: 'Añadir también una tarea de repaso diaria',
+    previewTitle: 'Vista previa del plan',
+    previewDays: 'Días',
+    previewChapters: 'Capítulos',
+    previewLastDay: 'Último día',
+    allPractised:
+      'Ya has practicado todos los capítulos de este libro. Elige el capítulo por el que quieres empezar.',
+    noBooks: 'Aún no hay libros de vocabulario. Añade uno primero en «{section}».',
+    submit: 'Generar',
+    taskTitle: '{book}: capítulos diarios',
+    reviewTitle: 'Repaso diario',
+    replaceHeader: '¿Reemplazar el plan existente?',
+    replaceMessage:
+      'Este libro ya tiene un plan generado con tareas el {date} o después. Al reemplazarlo se eliminan esas tareas junto con sus marcas, y no se puede deshacer. ¿Quieres reemplazarlas por el nuevo plan?',
+    replace: 'Reemplazar',
+    created: 'Plan creado del {from} al {to}.',
+  },
+  confirm: {
+    deleteTaskHeader: 'Eliminar tarea',
+    deleteTaskMessage:
+      '¿Eliminar «{title}»? Desaparece de todos los días planificados, junto con sus marcas.',
+    deletePlanHeader: 'Eliminar el plan generado',
+    deletePlanMessage: '¿Eliminar todas las tareas del plan generado al que pertenece «{title}»?',
+    deleteTemplateHeader: 'Eliminar tarea frecuente',
+    deleteTemplateMessage: '¿Eliminar la tarea frecuente «{title}»?',
+  },
+};

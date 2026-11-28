@@ -1,0 +1,35 @@
+/* Layout shared by the plan dialogs (task and generator) and their fields. */
+.plan-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.plan-form__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+}
+
+.plan-form__intro,
+.plan-form__error {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.plan-form__intro {
+  color: var(--ui-muted);
+}
+
+.plan-form__error {
+  color: var(--color-danger);
+}
+
+.plan-form__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  width: 100%;
+}

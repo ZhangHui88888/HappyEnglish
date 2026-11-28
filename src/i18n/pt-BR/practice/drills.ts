@@ -1,0 +1,72 @@
+export default {
+  title: 'Exercícios de escuta',
+  intro:
+    'Exercícios curtos gerados automaticamente sobre os detalhes que as provas de compreensão auditiva cobram: números, datas, códigos e nomes soletrados. Ouça, digite o que você ouvir e compare.',
+  types: {
+    numbers: {
+      name: 'Números e dinheiro',
+      description: '-teen ou -ty, números grandes, decimais, preços e porcentagens.',
+    },
+    dates: {
+      name: 'Datas e horários',
+      description: 'Dias e meses nas formas faladas, anos e horários.',
+    },
+    codes: {
+      name: 'Telefones e códigos',
+      description:
+        'Grupos de dígitos lidos com “double” e “oh”, códigos postais e códigos de reserva.',
+    },
+    names: {
+      name: 'Nomes soletrados',
+      description: 'Sobrenomes, nomes de lugares e palavras difíceis, letra por letra.',
+    },
+  },
+  hints: {
+    number: 'Número',
+    decimal: 'Número decimal',
+    price: 'Preço',
+    percentage: 'Porcentagem',
+    date: 'Data',
+    year: 'Ano',
+    time: 'Horário',
+    phone: 'Telefone',
+    postcode: 'Código postal',
+    reference: 'Código de referência',
+    surname: 'Sobrenome',
+    place: 'Nome de lugar',
+    word: 'Palavra',
+  },
+  view: {
+    choose: 'Escolha um exercício',
+    count: 'Itens por exercício',
+    youHear: 'Você ouve',
+    youWrite: 'Você escreve',
+    startType: 'Iniciar: {name}',
+    recent: 'Exercícios recentes',
+    recentEmpty: 'Nenhum exercício concluído ainda. Escolha um acima para começar.',
+    score: 'Acertos: {correct} de {total}',
+    again: 'Repetir',
+  },
+  session: {
+    placeholder: 'Digite o que você ouve',
+    dontKnow: 'Não sei',
+    imeHint:
+      'O método de entrada ainda está compondo o texto. Conclua ou mude para a entrada em inglês antes de responder.',
+    youHeard: 'O que foi dito',
+    alsoAccepted: 'Também vale: {forms}',
+    skipped: 'Pulado',
+    noAnswer: 'Sem resposta',
+    complete: 'Exercício concluído',
+    review: 'Itens para revisar',
+    allRight: 'Tudo certo. Muito bem!',
+    newDrill: 'Novo exercício',
+    practiceMissed: 'Praticar estes de novo',
+    backToDrills: 'Voltar aos exercícios',
+    saving: 'Salvando o resultado…',
+    saved: 'Resultado salvo',
+    leaveTitle: 'Sair deste exercício?',
+    leaveMessage: 'Suas respostas até agora não serão salvas.',
+    leave: 'Sair',
+    unknown: 'Este exercício não existe.',
+  },
+};

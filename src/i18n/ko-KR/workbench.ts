@@ -5,6 +5,7 @@ export default {
     library: '서재',
     books: '책',
     bookList: '책 목록',
+    practice: '연습',
     aiModels: 'AI 모델',
     settings: '설정',
     help: '도움말',

@@ -1,0 +1,90 @@
+export default {
+  title: 'Histórias com IA',
+  listen: 'Escuta intensiva',
+  dictate: 'Ditado de frases',
+  writer: {
+    title: 'Uma história com as suas palavras',
+    subtitle:
+      'Escolha de {min} a {max} palavras. A IA escreve uma história curta que usa todas elas; salve-a para ouvir e praticar o ditado.',
+    inputLabel: 'Palavras para adicionar',
+    inputPlaceholder: 'Digite palavras ou expressões separadas por vírgulas',
+    fromMistakes: 'Do caderno de erros',
+    fromFavorites: 'Das palavras salvas',
+    clear: 'Remover todas',
+    count: 'Palavras: {count} / {max}',
+    needMore: 'Adicione pelo menos {min} palavras para escrever uma história.',
+    removeWord: 'Remover “{word}”',
+    rejected: 'Só é possível adicionar palavras e expressões em inglês. Não adicionadas: {words}',
+    overflow: 'Uma história usa no máximo {max} palavras. Não adicionadas: {count}.',
+    generate: 'Escrever história',
+    regenerate: 'Escrever outra versão',
+    generating: 'Escrevendo a sua história',
+    generateFailed: 'Não foi possível escrever a história.',
+    writtenBy: 'Escrita por {model}',
+    save: 'Salvar como material de escuta',
+    saveFailed: 'Não foi possível salvar a história.',
+    saved: 'Salva em “Minhas histórias”. Pratique com ela agora:',
+  },
+  text: {
+    showChinese: 'Mostrar chinês',
+    hideChinese: 'Ocultar chinês',
+  },
+  picker: {
+    errorsTitle: 'Palavras do caderno de erros',
+    favoritesTitle: 'Palavras salvas',
+    filter: 'Filtrar palavras',
+    capacity: 'Palavras que você ainda pode adicionar: {count}',
+    partial: 'Mostrando as {shown} mais recentes de {total} palavras.',
+    errorsEmpty: 'Seu caderno de erros está vazio.',
+    favoritesEmpty: 'Você ainda não salvou nenhuma palavra.',
+    allTaken: 'Todas essas palavras já estão na sua lista.',
+    add: 'Adicionar ({count})',
+  },
+  list: {
+    title: 'Minhas histórias',
+    subtitle: 'Cada história salva também é um material de escuta.',
+    empty: 'Ainda não há histórias salvas. Escreva a primeira acima.',
+    read: 'Ler',
+    hide: 'Ocultar texto',
+    rebuild: 'Recriar material de escuta',
+    rebuildFailed: 'Não foi possível recriar o material de escuta.',
+    materialMissing: 'O material de escuta desta história foi excluído.',
+    deleteTitle: 'Excluir história',
+    deleteMessage:
+      'Excluir “{title}”? O material de escuta e o seu progresso de escuta são mantidos.',
+    deleteFailed: 'Não foi possível excluir a história.',
+  },
+  examples: {
+    title: 'Exemplos com IA',
+    subtitle:
+      'Escreve um exemplo para cada palavra de um capítulo que ainda não tem nenhum, {size} palavras por solicitação.',
+    choose: 'Escolha um livro de vocabulário e um capítulo.',
+    missing: 'Palavras sem exemplo em {chapter}: {count} / {total}',
+    complete: 'Todas as palavras de {chapter} já têm um exemplo.',
+    generate: 'Escrever exemplos',
+    progress: 'Lote {batch} de {batches} · {done} / {total} palavras',
+    error: 'A escrita dos exemplos parou por causa de um erro.',
+    result: {
+      done: 'Exemplos salvos: {saved}. Palavras sem um exemplo aproveitável: {skipped}.',
+      cancelled: 'Interrompido. Exemplos salvos antes disso: {saved}.',
+      failed: 'Exemplos salvos antes do erro: {saved}.',
+    },
+  },
+  activity: {
+    waiting: 'Aguardando o modelo…',
+    receiving: 'Caracteres recebidos: {count}',
+  },
+  aiErrors: {
+    setup:
+      'O modelo de IA ainda não está pronto: ele está desativado ou faltam a chave de API ou o nome do modelo. Verifique na página “Modelos de IA”.',
+    auth: 'O serviço de IA recusou a solicitação. Verifique a chave de API na página “Modelos de IA”.',
+    busy: 'O serviço de IA está sobrecarregado ou a sua cota acabou. Aguarde um pouco e tente de novo.',
+    connection:
+      'Não foi possível conectar ao serviço de IA. Verifique a rede, as configurações de proxy e o endereço do modelo.',
+    format:
+      'A resposta do modelo continuou inutilizável mesmo após várias correções. Tente de novo ou escolha outro modelo.',
+    service:
+      'O serviço de IA retornou um erro. Os detalhes estão em “Detalhes do raciocínio da IA”.',
+    unknown: 'A solicitação de IA falhou. Os detalhes estão em “Detalhes do raciocínio da IA”.',
+  },
+};

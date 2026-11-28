@@ -1,4 +1,5 @@
 import workbench from './workbench';
+import practice from './practice';
 
 export default {
   ...{
@@ -87,4 +88,5 @@ export default {
     },
   },
   workbench,
+  practice,
 };
