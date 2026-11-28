@@ -1,0 +1,38 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: happyenglish-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: happyenglish
+      POSTGRES_USER: happyenglish
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-happyenglish_dev}
+    ports:
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - happyenglish-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U happyenglish -d happyenglish']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  kokoro-tts:
+    image: ghcr.io/remsky/kokoro-fastapi-gpu@sha256:c6683ee24a3b3bc3b49130ecc52c32e8010a1052ae32781a91682fa09c6ba984
+    container_name: happyenglish-kokoro
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:8880:8880'
+    environment:
+      DEFAULT_VOICE: bf_emma
+      API_LOG_LEVEL: WARNING
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+volumes:
+  happyenglish-postgres-data:

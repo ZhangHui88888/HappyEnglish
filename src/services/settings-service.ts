@@ -1,0 +1,249 @@
+import type { Settings, ExportResult, ImportResult } from 'src/models/settings';
+import type { Novel } from 'src/models/novel';
+import type { Memory } from 'src/models/memory';
+import {
+  parseAiModels,
+  parseAppSettings,
+  parseCoverHistory,
+  parseMemories,
+  parseNovels,
+  parseSyncConfigs,
+  validateSettingsShape,
+} from './settings/settings-parsers';
+
+/**
+ * 设置服务
+ * 处理设置的导入和导出
+ */
+export interface BookImportData {
+  novels: Novel[];
+  memoriesByBookId: Map<string, Memory[]>;
+}
+
+interface ImportCounts {
+  models: number;
+  novels: number;
+  coverHistory: number;
+  memories: number;
+  sync: number;
+  appSettings: boolean;
+}
+
+interface BookImportShape {
+  novels: unknown[];
+  rawMemories: unknown[];
+  memoriesAnchorBookId: string | undefined;
+}
+
+function extractBookImportShape(data: Record<string, unknown>): BookImportShape {
+  if (Array.isArray(data)) {
+    return { novels: data, rawMemories: [], memoriesAnchorBookId: undefined };
+  }
+  if (data.novels && Array.isArray(data.novels)) {
+    const rawMemories =
+      data.memories && Array.isArray(data.memories) ? (data.memories as unknown[]) : [];
+    return { novels: data.novels, rawMemories, memoriesAnchorBookId: undefined };
+  }
+  if (data.novel && typeof data.novel === 'object') {
+    const rawMemories =
+      data.memories && Array.isArray(data.memories) ? (data.memories as unknown[]) : [];
+    const memoriesAnchorBookId = (data.novel as Record<string, unknown>).id as string | undefined;
+    return { novels: [data.novel], rawMemories, memoriesAnchorBookId };
+  }
+  if (data.title) {
+    return { novels: [data], rawMemories: [], memoriesAnchorBookId: undefined };
+  }
+  throw new Error('无法识别的文件格式。请确保文件包含书籍数据。');
+}
+
+function groupMemoriesByBookId(
+  rawMemories: unknown[],
+  anchorBookId: string | undefined,
+): Map<string, Memory[]> {
+  const map = new Map<string, Memory[]>();
+  if (rawMemories.length === 0) return map;
+  if (anchorBookId) {
+    map.set(anchorBookId, rawMemories as Memory[]);
+    return map;
+  }
+  for (const mem of rawMemories) {
+    const bookId = (mem as Record<string, unknown>).bookId as string | undefined;
+    if (!bookId) continue;
+    let list = map.get(bookId);
+    if (!list) {
+      list = [];
+      map.set(bookId, list);
+    }
+    list.push(mem as Memory);
+  }
+  return map;
+}
+
+function buildImportMessage(counts: ImportCounts): string {
+  const parts: string[] = [];
+  if (counts.models > 0) parts.push(`${counts.models} 个 AI 模型配置`);
+  if (counts.novels > 0) parts.push(`${counts.novels} 本书籍`);
+  if (counts.coverHistory > 0) parts.push(`${counts.coverHistory} 个封面历史记录`);
+  if (counts.memories > 0) parts.push(`${counts.memories} 条 Memory 记录`);
+  if (counts.sync > 0) parts.push(`${counts.sync} 个同步配置`);
+  if (counts.appSettings) parts.push('应用设置');
+  return parts.join('、');
+}
+
+/**
+ * validateAndParseSettings 各分区的解析结果集合。
+ */
+interface ParsedImportSections {
+  models: ReturnType<typeof parseAiModels>;
+  novels: ReturnType<typeof parseNovels>;
+  coverHistory: ReturnType<typeof parseCoverHistory>;
+  memories: ReturnType<typeof parseMemories>;
+  sync: ReturnType<typeof parseSyncConfigs>;
+  appSettings: ReturnType<typeof parseAppSettings>;
+}
+
+/**
+ * 解析设置数据的全部分区，集中调用 6 个 parser 子函数。
+ */
+function parseImportedSections(settings: Settings): ParsedImportSections {
+  return {
+    models: parseAiModels(settings.aiModels),
+    novels: parseNovels(settings.novels),
+    coverHistory: parseCoverHistory(settings.coverHistory),
+    memories: parseMemories(settings.memories),
+    sync: parseSyncConfigs(settings.sync),
+    appSettings: parseAppSettings(settings.appSettings),
+  };
+}
+
+/**
+ * 判断解析结果是否包含任何可导入的内容（任一分区非空即返回 true）。
+ */
+function hasImportedContent(sections: ParsedImportSections): boolean {
+  return (
+    sections.models.length > 0 ||
+    sections.novels.length > 0 ||
+    sections.coverHistory.length > 0 ||
+    sections.memories.length > 0 ||
+    sections.sync.length > 0 ||
+    Boolean(sections.appSettings)
+  );
+}
+
+export class SettingsService {
+  static downloadJson(data: unknown, filename: string): void {
+    const jsonString = JSON.stringify(data, null, 2);
+    const blob = new Blob([jsonString], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  static async readJsonFile(file: File): Promise<unknown> {
+    const isValidFile =
+      file.type.includes('json') || file.name.endsWith('.json') || file.name.endsWith('.txt');
+    if (!isValidFile) {
+      throw new Error('请选择 JSON 或 TXT 格式的文件');
+    }
+    const content = await file.text();
+    return JSON.parse(content);
+  }
+
+  static exportSettings(settings: Settings): ExportResult {
+    try {
+      const filename = `tsukuyomi-settings-${new Date().toISOString().split('T')[0]}.json`;
+      this.downloadJson(settings, filename);
+      return {
+        success: true,
+        message: '设置已成功导出到本地文件',
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : '导出设置时发生未知错误',
+      };
+    }
+  }
+
+  /**
+   * 从文件读取设置
+   * @param file 文件对象
+   * @returns Promise<ImportResult> 导入结果
+   */
+  static async importSettingsFromFile(file: File): Promise<ImportResult> {
+    try {
+      const settings = (await this.readJsonFile(file)) as Settings;
+      return this.validateAndParseSettings(settings);
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : '解析设置文件时发生未知错误',
+      };
+    }
+  }
+
+  /**
+   * 验证并解析设置数据
+   * @param settings 原始设置数据
+   * @returns ImportResult 验证和解析结果
+   */
+  static validateAndParseSettings(settings: Settings): ImportResult {
+    const shapeError = validateSettingsShape(settings);
+    if (shapeError) {
+      return { success: false, error: shapeError };
+    }
+
+    const sections = parseImportedSections(settings);
+
+    if (!hasImportedContent(sections)) {
+      return {
+        success: false,
+        error: '设置数据中没有有效的 AI 模型、书籍、封面历史、Memory、同步设置或应用设置',
+      };
+    }
+
+    return {
+      success: true,
+      message: `成功导入 ${buildImportMessage({
+        models: sections.models.length,
+        novels: sections.novels.length,
+        coverHistory: sections.coverHistory.length,
+        memories: sections.memories.length,
+        sync: sections.sync.length,
+        appSettings: Boolean(sections.appSettings),
+      })}`,
+      data: {
+        models: sections.models,
+        novels: sections.novels,
+        coverHistory: sections.coverHistory,
+        ...(sections.memories.length > 0 ? { memories: sections.memories } : {}),
+        ...(sections.sync.length > 0 ? { sync: sections.sync } : {}),
+        ...(sections.appSettings ? { appSettings: sections.appSettings } : {}),
+      },
+    };
+  }
+
+  static parseBookImportData(raw: unknown): BookImportData {
+    if (!raw || typeof raw !== 'object') {
+      throw new Error('无法识别的文件格式。请确保文件包含书籍数据。');
+    }
+
+    const { novels, rawMemories, memoriesAnchorBookId } = extractBookImportShape(
+      raw as Record<string, unknown>,
+    );
+
+    if (novels.length === 0) {
+      throw new Error('文件中没有找到有效的书籍数据');
+    }
+
+    return {
+      novels: novels as Novel[],
+      memoriesByBookId: groupMemoriesByBookId(rawMemories, memoriesAnchorBookId),
+    };
+  }
+}

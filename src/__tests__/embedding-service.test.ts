@@ -1,0 +1,404 @@
+/* eslint-disable @typescript-eslint/require-await */
+import { describe, test, expect, beforeEach, afterEach, mock } from 'bun:test';
+
+// ============================================================================
+// Mock @huggingface/transformers
+// ============================================================================
+// 必须在 import EmbeddingService 之前 mock,确保动态 import 命中 mock 版本
+let mockPipelineImpl: ((input: unknown, options?: unknown) => Promise<unknown>) | null = null;
+let mockPipelineFactory: ((task: string, model: string, options: unknown) => Promise<unknown>) | null = null;
+
+mock.module('@huggingface/transformers', () => ({
+  pipeline: (task: string, model: string, options: unknown) => {
+    if (mockPipelineFactory) return mockPipelineFactory(task, model, options);
+    return Promise.resolve((input: unknown, opts?: unknown) => {
+      if (mockPipelineImpl) return mockPipelineImpl(input, opts);
+      throw new Error('pipeline impl not set');
+    });
+  },
+}));
+
+// 必须在 mock 之后 import
+import {
+  EmbeddingService,
+  MODEL_VERSION,
+  DIMENSIONS,
+} from 'src/services/embedding-service';
+
+function makeFloat32(values: number[]): Float32Array {
+  return new Float32Array(values);
+}
+
+/**
+ * 构造已池化的模拟输出:形状 [batch, 768](gte-multilingual-base 原生维度)。
+ * 前几维为 fill,其余为 0。
+ */
+function fakePooledOutput(batch: number, fill: number) {
+  const hidden = 768;
+  const data = new Float32Array(batch * hidden);
+  for (let b = 0; b < batch; b++) {
+    for (let i = 0; i < hidden; i++) {
+      data[b * hidden + i] = i < 10 ? fill + i * 0.01 : 0;
+    }
+  }
+  return {
+    data,
+    dims: [batch, hidden],
+  };
+}
+
+describe('EmbeddingService - 懒加载与状态', () => {
+  beforeEach(() => {
+    EmbeddingService.__resetForTesting();
+    mockPipelineImpl = null;
+    mockPipelineFactory = null;
+  });
+
+  afterEach(() => {
+    EmbeddingService.__resetForTesting();
+  });
+
+  test('初始状态为 idle,isReady=false', () => {
+    expect(EmbeddingService.getStatus()).toBe('idle');
+    expect(EmbeddingService.isReady()).toBe(false);
+  });
+
+  test('init() 成功后状态切换到 ready', async () => {
+    mockPipelineImpl = async () => fakePooledOutput(1, 0.5);
+    await EmbeddingService.init();
+
+    expect(EmbeddingService.getStatus()).toBe('ready');
+    expect(EmbeddingService.isReady()).toBe(true);
+  });
+
+  test('init() 失败时状态切换到 failed,不抛异常', async () => {
+    // 禁用重试,避免测试等待延迟
+    EmbeddingService.__disableRetryForTesting();
+    mockPipelineFactory = async () => {
+      throw new Error('download failed');
+    };
+
+    await EmbeddingService.init();
+
+    expect(EmbeddingService.getStatus()).toBe('failed');
+    expect(EmbeddingService.isReady()).toBe(false);
+    expect(EmbeddingService.getLastError()?.message).toContain('download failed');
+  });
+
+  test('并发 init() 共享同一 Promise', async () => {
+    let callCount = 0;
+    mockPipelineFactory = async () => {
+      callCount += 1;
+      await new Promise((r) => setTimeout(r, 10));
+      return async () => fakePooledOutput(1, 0.5);
+    };
+
+    await Promise.all([
+      EmbeddingService.init(),
+      EmbeddingService.init(),
+      EmbeddingService.init(),
+    ]);
+
+    expect(callCount).toBe(1);
+    expect(EmbeddingService.getStatus()).toBe('ready');
+  });
+
+  test('ready 后再次 init 直接返回', async () => {
+    let callCount = 0;
+    mockPipelineFactory = async () => {
+      callCount += 1;
+      return async () => fakePooledOutput(1, 0.5);
+    };
+
+    await EmbeddingService.init();
+    await EmbeddingService.init();
+    expect(callCount).toBe(1);
+  });
+
+  test('status-changed 事件在切换时触发', async () => {
+    const events: string[] = [];
+    const off = EmbeddingService.addEventListener('status-changed', (e) => {
+      events.push((e.detail as { status: string }).status);
+    });
+
+    mockPipelineImpl = async () => fakePooledOutput(1, 0.5);
+    await EmbeddingService.init();
+
+    expect(events).toContain('loading');
+    expect(events).toContain('ready');
+
+    off();
+  });
+});
+
+describe('EmbeddingService - embed / embedBatch', () => {
+  beforeEach(() => {
+    EmbeddingService.__resetForTesting();
+    mockPipelineImpl = null;
+    mockPipelineFactory = null;
+  });
+
+  afterEach(() => {
+    EmbeddingService.__resetForTesting();
+  });
+
+  test('embed 返回原生 768 维 L2 归一化向量,保留跨语言细粒度语义', async () => {
+    mockPipelineImpl = async () => fakePooledOutput(1, 0.5);
+    await EmbeddingService.init();
+
+    const vec = await EmbeddingService.embed('测试文本', 'document');
+    expect(vec).not.toBeNull();
+    expect(vec).toBeInstanceOf(Float32Array);
+    expect(vec!.length).toBe(DIMENSIONS);
+
+    // L2 归一化校验:∑x² ≈ 1(除非向量全零)
+    let norm = 0;
+    for (let i = 0; i < vec!.length; i++) norm += vec![i]! * vec![i]!;
+    expect(norm).toBeCloseTo(1, 4);
+  });
+
+  test('embed 空文本返回 null', async () => {
+    mockPipelineImpl = async () => fakePooledOutput(1, 0.5);
+    await EmbeddingService.init();
+    expect(await EmbeddingService.embed('', 'document')).toBeNull();
+    expect(await EmbeddingService.embed('   ', 'document')).toBeNull();
+  });
+
+  test('未就绪时 embed 返回 null(不会抛异常)', async () => {
+    // 未 init
+    const vec = await EmbeddingService.embed('hello', 'document');
+    expect(vec).toBeNull();
+  });
+
+  test('embed 内部异常时降级为 null', async () => {
+    mockPipelineImpl = async () => {
+      throw new Error('inference crash');
+    };
+    await EmbeddingService.init();
+    const vec = await EmbeddingService.embed('hello', 'document');
+    expect(vec).toBeNull();
+  });
+
+  test('embedBatch 返回与输入同长度的数组', async () => {
+    mockPipelineImpl = async (input: unknown) => {
+      const texts = Array.isArray(input) ? input : [input];
+      return fakePooledOutput(texts.length, 0.3);
+    };
+    await EmbeddingService.init();
+
+    const vecs = await EmbeddingService.embedBatch(['a', 'b', 'c'], 'document');
+    expect(vecs).toHaveLength(3);
+    vecs.forEach((v) => {
+      expect(v).toBeInstanceOf(Float32Array);
+      expect(v!.length).toBe(DIMENSIONS);
+    });
+  });
+
+  test('embedBatch 空文本位置返回 null,其他位置返回向量', async () => {
+    mockPipelineImpl = async (input: unknown) => {
+      const texts = Array.isArray(input) ? input : [input];
+      return fakePooledOutput(texts.length, 0.2);
+    };
+    await EmbeddingService.init();
+
+    const vecs = await EmbeddingService.embedBatch(['a', '', 'c'], 'document');
+    expect(vecs).toHaveLength(3);
+    expect(vecs[0]).not.toBeNull();
+    expect(vecs[1]).toBeNull();
+    expect(vecs[2]).not.toBeNull();
+  });
+
+  test('embedBatch 未就绪时全部返回 null', async () => {
+    const vecs = await EmbeddingService.embedBatch(['a', 'b'], 'document');
+    expect(vecs).toEqual([null, null]);
+  });
+
+  test('embed 与 embedBatch 对同一文本 + task 产出一致向量(防 pooling 漂移)', async () => {
+    // 回归测试:历史上 embed 用 mean pooling 而 embedBatch 误用 last_token,
+    // 导致 query 向量(单条)和 document 向量(批量)落到不同 embedding 空间,
+    // 余弦相似度退化成噪声。这里拦截 pipeline 调用,断言两条路径传入的 pooling
+    // 选项一致,并且同文本输出向量完全相同。
+    const capturedOptions: Array<Record<string, unknown>> = [];
+    mockPipelineImpl = async (input: unknown, options?: unknown) => {
+      capturedOptions.push((options ?? {}) as Record<string, unknown>);
+      const texts = Array.isArray(input) ? (input as string[]) : [input as string];
+      const hidden = 768;
+      const data = new Float32Array(texts.length * hidden);
+      for (let b = 0; b < texts.length; b++) {
+        const t = texts[b] ?? '';
+        for (let i = 0; i < hidden; i++) {
+          data[b * hidden + i] = i < 10 ? (t.length + i) * 0.01 : 0;
+        }
+      }
+      return { data, dims: [texts.length, hidden] };
+    };
+    await EmbeddingService.init();
+
+    const single = await EmbeddingService.embed('hello world', 'document');
+    const batch = await EmbeddingService.embedBatch(['hello world'], 'document');
+
+    expect(single).not.toBeNull();
+    expect(batch[0]).not.toBeNull();
+
+    // 两处传入的 pooling 必须一致 — 这是 embedding 空间身份的组成部分
+    expect(capturedOptions).toHaveLength(2);
+    expect(capturedOptions[0]!.pooling).toBe(capturedOptions[1]!.pooling);
+    expect(capturedOptions[0]!.pooling).toBe('cls');
+
+    // 同文本 + 同 task 下,两条路径必须产出完全相同的向量
+    expect(batch[0]!.length).toBe(single!.length);
+    for (let i = 0; i < single!.length; i++) {
+      expect(batch[0]![i]).toBeCloseTo(single![i]!, 6);
+    }
+  });
+
+  test('query 与 document 都按官方契约直接编码原文', async () => {
+    const capturedInputs: string[] = [];
+    mockPipelineImpl = async (input: unknown) => {
+      const texts = Array.isArray(input) ? (input as string[]) : [input as string];
+      capturedInputs.push(...texts);
+      const hidden = 768;
+      const data = new Float32Array(texts.length * hidden);
+      for (let b = 0; b < texts.length; b++) {
+        const t = texts[b] ?? '';
+        for (let i = 0; i < 10; i++) {
+          data[b * hidden + i] = (t.length + i) * 0.01;
+        }
+      }
+      return { data, dims: [texts.length, hidden] };
+    };
+    await EmbeddingService.init();
+
+    const vQuery = await EmbeddingService.embed('hello', 'query');
+    const vDoc = await EmbeddingService.embed('hello', 'document');
+    expect(vQuery).not.toBeNull();
+    expect(vDoc).not.toBeNull();
+    expect(capturedInputs).toEqual(['hello', 'hello']);
+    for (let i = 0; i < vQuery!.length; i++) {
+      expect(vQuery![i]).toBeCloseTo(vDoc![i]!, 6);
+    }
+  });
+});
+
+describe('EmbeddingService - cosineSimilarity', () => {
+  test('相同向量返回 1', () => {
+    const v = makeFloat32([0.6, 0.8]);
+    expect(EmbeddingService.cosineSimilarity(v, v)).toBeCloseTo(1, 5);
+  });
+
+  test('正交向量返回 0', () => {
+    expect(
+      EmbeddingService.cosineSimilarity(makeFloat32([1, 0]), makeFloat32([0, 1])),
+    ).toBeCloseTo(0, 5);
+  });
+
+  test('任一为空返回 0', () => {
+    expect(EmbeddingService.cosineSimilarity(null, makeFloat32([1, 0]))).toBe(0);
+    expect(EmbeddingService.cosineSimilarity(makeFloat32([1, 0]), undefined)).toBe(0);
+    expect(EmbeddingService.cosineSimilarity(makeFloat32([]), makeFloat32([1]))).toBe(0);
+  });
+
+  test('维度不匹配返回 0', () => {
+    expect(
+      EmbeddingService.cosineSimilarity(makeFloat32([1, 0]), makeFloat32([1, 0, 0])),
+    ).toBe(0);
+  });
+
+  test('反向向量 clamp 到 0', () => {
+    expect(
+      EmbeddingService.cosineSimilarity(makeFloat32([1, 0]), makeFloat32([-1, 0])),
+    ).toBe(0);
+  });
+});
+
+describe('EmbeddingService - 常量', () => {
+  test('MODEL_VERSION 与 DIMENSIONS 与 spec 一致', () => {
+    expect(MODEL_VERSION).toBe('gte-multilingual-base@768@cls@raw');
+    expect(DIMENSIONS).toBe(768);
+  });
+});
+
+describe('EmbeddingService - cleanupLegacyModelCache', () => {
+  // 用一个简易的内存 caches 替身替换 globalThis.caches,精确断言删除行为
+  type FakeReq = { url: string };
+  interface FakeCache {
+    name: string;
+    entries: FakeReq[];
+    keys: () => Promise<FakeReq[]>;
+    delete: (req: FakeReq) => Promise<boolean>;
+  }
+
+  function installFakeCaches(caches: FakeCache[]): () => void {
+    const original = (globalThis as { caches?: unknown }).caches;
+    (globalThis as { caches: unknown }).caches = {
+      keys: async () => caches.map((c) => c.name),
+      open: async (name: string) => {
+        const cache = caches.find((c) => c.name === name);
+        if (!cache) throw new Error(`cache not found: ${name}`);
+        return cache;
+      },
+    };
+    return () => {
+      if (original === undefined) delete (globalThis as { caches?: unknown }).caches;
+      else (globalThis as { caches: unknown }).caches = original;
+    };
+  }
+
+  function makeCache(name: string, urls: string[]): FakeCache {
+    const entries: FakeReq[] = urls.map((url) => ({ url }));
+    return {
+      name,
+      entries,
+      keys: async () => [...entries],
+      delete: async (req) => {
+        const idx = entries.findIndex((e) => e.url === req.url);
+        if (idx < 0) return false;
+        entries.splice(idx, 1);
+        return true;
+      },
+    };
+  }
+
+  test('删除所有匹配历史模型 URL 片段的条目,保留当前模型', async () => {
+    const cache = makeCache('transformers-cache', [
+      'https://huggingface.co/onnx-community/embeddinggemma-300m-ONNX/resolve/main/onnx/model_q4.onnx',
+      'https://huggingface.co/onnx-community/embeddinggemma-300m-ONNX/resolve/main/tokenizer.json',
+      'https://huggingface.co/onnx-community/Qwen3-Embedding-0.6B-ONNX/resolve/main/onnx/model_q4f16.onnx',
+      'https://huggingface.co/onnx-community/gte-multilingual-base/resolve/main/onnx/model_q4f16.onnx',
+    ]);
+    const restore = installFakeCaches([cache]);
+    try {
+      const deleted = await EmbeddingService.cleanupLegacyModelCache();
+      expect(deleted).toBe(3); // 2 条 embeddinggemma + 1 条 qwen3
+      expect(cache.entries).toHaveLength(1);
+      expect(cache.entries[0]!.url).toContain('gte-multilingual');
+    } finally {
+      restore();
+    }
+  });
+
+  test('没有匹配项时返回 0 不抛错', async () => {
+    const cache = makeCache('transformers-cache', [
+      'https://huggingface.co/onnx-community/gte-multilingual-base/resolve/main/onnx/model_q4f16.onnx',
+    ]);
+    const restore = installFakeCaches([cache]);
+    try {
+      const deleted = await EmbeddingService.cleanupLegacyModelCache();
+      expect(deleted).toBe(0);
+      expect(cache.entries).toHaveLength(1);
+    } finally {
+      restore();
+    }
+  });
+
+  test('caches API 不可用时返回 0', async () => {
+    const original = (globalThis as { caches?: unknown }).caches;
+    delete (globalThis as { caches?: unknown }).caches;
+    try {
+      const deleted = await EmbeddingService.cleanupLegacyModelCache();
+      expect(deleted).toBe(0);
+    } finally {
+      if (original !== undefined) (globalThis as { caches: unknown }).caches = original;
+    }
+  });
+});

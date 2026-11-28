@@ -1,0 +1,697 @@
+import * as cheerio from 'cheerio';
+import type { Novel } from 'src/models/novel';
+import type { ParsedChapterInfo, ParsedNovelInfo } from 'src/services/scraper/types';
+import { BaseScraper } from '../core';
+import { extractParagraphText, extractTextWithFormatting } from '../core/cheerio-text-extract';
+
+/**
+ * 将 eplist 中的章节 href 解析为完整 URL。支持绝对 / 根相对 / 相对路径三种形式。
+ */
+function resolveEplistHref(href: string, baseUrl: string): string {
+  if (href.startsWith('http')) return href;
+  const baseUrlObj = new URL(baseUrl);
+  if (href.startsWith('/')) return `${baseUrlObj.origin}${href}`;
+  return new URL(href, baseUrlObj.href).href;
+}
+
+/**
+ * ncode.syosetu.com 小说爬虫服务
+ * 用于从 ncode.syosetu.com 获取和解析小说信息
+ * 注意：ncode.syosetu.com 和 syosetu.org 是两个不同的网站
+ */
+export class NcodeSyosetuScraper extends BaseScraper<ParsedNovelInfo> {
+  protected override useProxy: boolean = false; // ncode.syosetu.com 不使用代理
+
+  protected static readonly BASE_URL: string = 'https://ncode.syosetu.com';
+  // 匹配 ncode.syosetu.com 的小说 URL
+  // 格式：https://ncode.syosetu.com/{novel_id}/ 或 https://ncode.syosetu.com/{novel_id}/{chapter_id}
+  // novel_id 格式：n + 5-6 位字符（如 n7637dj）
+  protected static readonly NOVEL_URL_PATTERN =
+    /^https?:\/\/ncode\.syosetu\.com\/(n\w{5,6})(?:\/(\d+))?(?:\/.*)?$/;
+
+  /**
+   * 验证 URL 是否为有效的 ncode.syosetu.com 小说 URL
+   * @param url 要验证的 URL
+   * @returns 是否为有效的 URL
+   */
+  isValidUrl(url: string): boolean {
+    return NcodeSyosetuScraper.NOVEL_URL_PATTERN.test(url);
+  }
+
+  /**
+   * 从 URL 中提取小说 ID
+   * @param url ncode.syosetu.com 小说 URL
+   * @returns 小说 ID，如果无效则返回 null
+   */
+  extractNovelId(url: string): string | null {
+    const match = url.match(NcodeSyosetuScraper.NOVEL_URL_PATTERN);
+    return match?.[1] ?? null;
+  }
+
+  /**
+   * 从 URL 中提取小说主页 URL（用于获取章节列表）
+   * @param url ncode.syosetu.com 小说 URL（可能是章节 URL）
+   * @returns 小说主页 URL
+   */
+  protected override getNovelIndexUrl(url: string): string {
+    const novelId = this.extractNovelId(url);
+    if (novelId) {
+      return `${NcodeSyosetuScraper.BASE_URL}/${novelId}/`;
+    }
+    return url;
+  }
+
+  protected override getInvalidUrlError(): string {
+    return '无效的 ncode.syosetu.com 小说 URL';
+  }
+
+  /**
+   * 从小说主页 URL 拉取并解析所有页面的章节（支持分页）
+   */
+  protected override parseNovelInfoFromUrl(novelIndexUrl: string): Promise<ParsedNovelInfo> {
+    return this.parseNovelPageWithPagination(novelIndexUrl);
+  }
+
+  /**
+   * 从 HTML 中提取段落（实现抽象方法）
+   * @param html 章节 HTML 内容
+   * @returns 段落数组，每个元素是一个段落文本
+   */
+  protected extractParagraphsFromHtml(html: string): string[] {
+    const $ = cheerio.load(html);
+
+    // 前言、正文、后记都是同级文本区块，不能把第一个子元素当成正文。
+    // 按页面顺序处理所有文本区块，忽略夹在它们之间的广告等非正文元素。
+    const textElements = $('.p-novel__body').children('.p-novel__text');
+    const paragraphs: string[] = [];
+    let hasBodyContent = false;
+    let previousWasNote = false;
+
+    textElements.each((_, el) => {
+      const element = $(el);
+      const isNote = element.is('.p-novel__text--preface, .p-novel__text--afterword');
+      element
+        .find(
+          'script, style, noscript, nav, .navigation, .nav, .menu, .ad, .advertisement, .ads, header, footer, .header, .footer',
+        )
+        .remove();
+
+      const sectionParagraphs: string[] = [];
+      if (isNote) {
+        // 作者留言沿用后记的处理方式，去除区块首尾的排版空白。
+        const noteText = extractParagraphText($, element).trim();
+        if (noteText) sectionParagraphs.push(...noteText.split(/\r?\n/));
+      } else if (element.find('p').length > 0) {
+        element.find('p').each((_, paragraph) => {
+          const $p = $(paragraph);
+          if (this.isEmptyParagraphElement($p)) {
+            sectionParagraphs.push('\n');
+            return;
+          }
+          const text = extractParagraphText($, $p);
+          if (text.trim()) sectionParagraphs.push(text);
+        });
+      } else {
+        // 无 <p> 的正文仍保留文本和 <br> 换行。
+        const text = extractTextWithFormatting($, element);
+        if (text.trim()) sectionParagraphs.push(...text.split(/\r?\n/));
+      }
+
+      if (!sectionParagraphs.some((paragraph) => paragraph.trim())) return;
+      if (!isNote) hasBodyContent = true;
+
+      // 仅在作者留言与其他区块之间添加分隔符，正文区块直接衔接。
+      if (paragraphs.length > 0 && (isNote || previousWasNote)) {
+        paragraphs.push('', '---', '');
+      }
+      paragraphs.push(...sectionParagraphs);
+      previousWasNote = isNote;
+    });
+
+    if (!hasBodyContent) {
+      throw new Error('无法找到章节正文内容');
+    }
+
+    return paragraphs;
+  }
+
+  /**
+   * 合并段落数组为完整内容
+   * @param paragraphs 段落数组
+   * @returns 合并后的内容字符串
+   */
+  protected mergeParagraphs(paragraphs: string[]): string {
+    // 合并段落，保留原始格式
+    // 如果段落是 '\n'（空段落标记），直接添加换行符
+    // 否则添加段落内容，然后添加换行符
+    let content = '';
+    for (let i = 0; i < paragraphs.length; i++) {
+      const paragraph = paragraphs[i];
+      if (paragraph === undefined) {
+        continue;
+      }
+
+      if (paragraph === '\n') {
+        // 空段落，直接添加换行符
+        content += '\n';
+      } else if (paragraph === '') {
+        // 空字符串段落，添加换行符
+        content += '\n';
+      } else {
+        // 普通段落：添加段落内容，然后添加换行符
+        content += paragraph;
+        // 如果段落本身已经以换行符结尾，不需要再添加
+        if (!paragraph.endsWith('\n')) {
+          content += '\n';
+        }
+      }
+    }
+
+    return content;
+  }
+
+  /**
+   * 规范化 URL（用于比较，避免重复）
+   * @param url 原始 URL
+   * @returns 规范化后的 URL
+   */
+  protected normalizeUrl(url: string): string {
+    try {
+      const urlObj = new URL(url);
+      // 确保路径以 / 结尾（Syosetu 对此敏感）
+      if (!urlObj.pathname.endsWith('/')) {
+        urlObj.pathname += '/';
+      }
+      // 规范化查询参数（排序并移除空值）
+      const params = new URLSearchParams(urlObj.search);
+      urlObj.search = params.toString();
+      return urlObj.toString();
+    } catch {
+      return url;
+    }
+  }
+
+  /**
+   * 获取下一页的 URL
+   * @param html 当前页面的 HTML 内容
+   * @param currentUrl 当前页面的 URL
+   * @returns 下一页的 URL，如果没有下一页则返回 null
+   */
+  protected getNextPageUrl(html: string, currentUrl: string): string | null {
+    const $ = cheerio.load(html);
+
+    const resolveHref = (href: string): string => {
+      const baseUrlObj = new URL(currentUrl);
+      if (href.startsWith('http')) return href;
+      if (href.startsWith('/')) return `${baseUrlObj.origin}${href}`;
+      return new URL(href, baseUrlObj.href).href;
+    };
+
+    const extractIfNext = (href: string | undefined | null): string | null => {
+      if (!href) return null;
+      const url = resolveHref(String(href));
+      // Skip same-page anchors
+      if (url === currentUrl || href.startsWith('#')) return null;
+      const nextMatch = url.match(/[?&]p=(\d+)/);
+      const currentMatch = currentUrl.match(/[?&]p=(\d+)/);
+      const nextPage = nextMatch && nextMatch[1] ? parseInt(nextMatch[1], 10) : null;
+      const currentPage = currentMatch && currentMatch[1] ? parseInt(currentMatch[1], 10) : 1;
+      if (nextPage === null) {
+        // If no explicit p param, but URL differs, treat as candidate
+        return url !== currentUrl ? url : null;
+      }
+      return nextPage > currentPage ? url : null;
+    };
+
+    // 1) rel="next"
+    const relNext = $('a[rel="next"]').first();
+    let hrefCandidate = relNext.prop('href') || relNext.attr('href');
+    let candidate = extractIfNext(hrefCandidate);
+    if (candidate) return candidate;
+
+    // 2) Known classnames that may wrap the anchor or be the anchor
+    const selectors = [
+      '.c-pager__item--next a',
+      '.c-pager__item--next',
+      '.novelview_pager-next a',
+      '.novelview_pager-next',
+      '.pagination .next a',
+      'li.next a',
+      'nav[aria-label*="pagination"] a[aria-label*="next"]',
+      '.p-eplist__pager a',
+    ];
+    for (const sel of selectors) {
+      const el = $(sel).first();
+      if (el.length) {
+        hrefCandidate = el.prop('href') || el.attr('href');
+        candidate = extractIfNext(hrefCandidate);
+        if (candidate) return candidate;
+      }
+    }
+
+    // 3) Text match variants for "next"
+    const textVariants = ['次へ', '次', '次の', 'Next', '»', '›', '＞'];
+    const textLink = $('a')
+      .filter((_, el) => {
+        const t = $(el).text().trim();
+        return textVariants.some((v) => {
+          // Symbols and short words should be strict match to avoid matching titles
+          if (['»', '›', '＞', '次'].includes(v)) {
+            return t === v;
+          }
+          return t === v || t.includes(v);
+        });
+      })
+      .first();
+    if (textLink.length) {
+      hrefCandidate = textLink.prop('href') || textLink.attr('href');
+      candidate = extractIfNext(hrefCandidate);
+      if (candidate) return candidate;
+    }
+
+    // 4) Fallback: pick smallest page number greater than current
+    const allPagerLinks = $(
+      '.c-pager a, .novelview_pager a, .pagination a, .p-eplist__pager a, nav a',
+    );
+    const currentPageMatch = currentUrl.match(/[?&]p=(\d+)/);
+    const currentPage =
+      currentPageMatch && currentPageMatch[1] ? parseInt(currentPageMatch[1], 10) : 1;
+
+    let nextPageUrl: string | null = null;
+    let minNextPage = Infinity;
+
+    allPagerLinks.each((_, el) => {
+      const $link = $(el);
+      const href = $link.prop('href') || $link.attr('href');
+      if (!href) return;
+      const pageMatch = href.toString().match(/[?&]p=(\d+)/);
+      if (pageMatch && pageMatch[1]) {
+        const page = parseInt(pageMatch[1], 10);
+        if (page > currentPage && page < minNextPage) {
+          minNextPage = page;
+          nextPageUrl = resolveHref(String(href));
+        }
+      }
+    });
+
+    return nextPageUrl;
+  }
+
+  /**
+   * 解析单页小说页面 HTML
+   * @param html HTML 内容
+   * @param baseUrl 基础 URL（用于构建完整链接）
+   * @returns 解析后的章节和卷信息
+   */
+  protected parseNovelPageSingle(
+    html: string,
+    baseUrl: string,
+  ): {
+    chapters: ParsedChapterInfo[];
+    volumes: Array<{ title: string; startIndex: number }>;
+  } {
+    const $ = cheerio.load(html);
+
+    // 提取章节列表和卷信息
+    const chapters: ParsedChapterInfo[] = [];
+    const volumeInfo: Array<{ title: string; startIndex: number }> = [];
+
+    // 使用提供的选择器：body > div.l-container > main > article > div.p-eplist
+    // 直接查找 div.p-eplist 容器
+    const eplistContainer = $('body > div.l-container > main > article > div.p-eplist');
+
+    if (eplistContainer.length > 0) {
+      let currentVolumeTitle: string | null = null;
+      let currentVolumeStartIndex = 0;
+      let chapterIndex = 0;
+
+      // 遍历 .p-eplist 内的所有元素，查找卷标题和章节
+      // 卷标题：.p-eplist__chapter-title
+      // 章节容器：.p-eplist__sublist
+      // 章节链接：.p-eplist__subtitle
+      // 日期信息：.p-eplist__update
+
+      // 查找所有卷标题和章节容器
+      const allElements = eplistContainer.find('.p-eplist__chapter-title, .p-eplist__sublist');
+
+      allElements.each((_, element) => {
+        const $el = $(element);
+        if ($el.hasClass('p-eplist__chapter-title')) {
+          const volumeTitle = $el.text().trim();
+          if (!volumeTitle) return;
+          // 保存前一卷信息并切换到新卷
+          if (currentVolumeTitle !== null) {
+            volumeInfo.push({
+              title: currentVolumeTitle,
+              startIndex: currentVolumeStartIndex,
+            });
+          }
+          currentVolumeTitle = volumeTitle;
+          currentVolumeStartIndex = chapterIndex;
+          return;
+        }
+        if (!$el.hasClass('p-eplist__sublist')) return;
+        const parsed = this.parseEplistSublistItem($el, baseUrl);
+        if (!parsed) return;
+        chapters.push(parsed);
+        chapterIndex++;
+      });
+
+      // 保存最后一个卷的信息
+      if (currentVolumeTitle !== null) {
+        volumeInfo.push({
+          title: currentVolumeTitle,
+          startIndex: currentVolumeStartIndex,
+        });
+      }
+
+      // 如果没有卷信息但有关节，创建一个默认卷
+      if (volumeInfo.length === 0 && chapters.length > 0) {
+        volumeInfo.push({
+          title: '正文',
+          startIndex: 0,
+        });
+      }
+    }
+
+    return { chapters, volumes: volumeInfo };
+  }
+
+  /**
+   * 解析单个 `.p-eplist__sublist` 元素，返回对应的 ParsedChapterInfo；
+   * 若缺链接 / 标题 / URL 校验失败则返回 null。
+   */
+  protected parseEplistSublistItem(
+    $el: cheerio.Cheerio<any>,
+    baseUrl: string,
+  ): ParsedChapterInfo | null {
+    const chapterLink = $el.find('a.p-eplist__subtitle').first();
+    if (chapterLink.length === 0) return null;
+    const href = chapterLink.prop('href') || chapterLink.attr('href');
+    const chapterTitle = chapterLink.text().trim();
+    if (!href || !chapterTitle) return null;
+
+    const fullUrl = resolveEplistHref(String(href), baseUrl);
+    if (!this.isValidChapterUrl(fullUrl, baseUrl)) return null;
+
+    const chapter: ParsedChapterInfo = { title: chapterTitle, url: fullUrl };
+    const dateInfo = this.extractEplistDates($el);
+    if (dateInfo.date) chapter.date = dateInfo.date;
+    if (dateInfo.lastUpdated) chapter.lastUpdated = dateInfo.lastUpdated;
+    return chapter;
+  }
+
+  /**
+   * 对解析后的章节 URL 做宽松校验：URL 解析失败时保守接受。
+   */
+  protected isValidChapterUrl(fullUrl: string, baseUrl: string): boolean {
+    const novelId = this.extractNovelId(baseUrl);
+    try {
+      const u = new URL(fullUrl);
+      const path = u.pathname;
+      if (/\/\d+\/?$/.test(path)) return true;
+      if (novelId && path.includes(`/${novelId}/`)) return true;
+      return false;
+    } catch {
+      // 解析失败则保守接受
+      return true;
+    }
+  }
+
+  /**
+   * 从 `.p-eplist__update` 提取 date 与 lastUpdated（优先采用 span[title] 的改稿日期）。
+   */
+  protected extractEplistDates(
+    $el: cheerio.Cheerio<any>,
+  ): { date?: string | Date; lastUpdated?: string | Date } {
+    const dateElement = $el.find('.p-eplist__update');
+    if (dateElement.length === 0) return {};
+
+    let date: string | Date | undefined;
+    let lastUpdated: string | Date | undefined;
+
+    const updateSpan = dateElement.find('span[title*="/"]');
+    if (updateSpan.length > 0) {
+      const dateTitle = updateSpan.attr('title');
+      if (dateTitle) {
+        // 提取日期部分（格式：YYYY/MM/DD HH:mm 改稿）
+        const cleanedDate = dateTitle.replace(/改稿|^\s+|\s+$/g, '').trim();
+        const parsedDate = this.parseDateString(cleanedDate);
+        lastUpdated = parsedDate || cleanedDate;
+      }
+    }
+
+    // 从文本中提取原始日期（移除 span 后）
+    const dateText = dateElement.clone().find('span').remove().end().text().trim();
+    if (dateText && dateText.match(/\d{4}\/\d{1,2}\/\d{1,2}/)) {
+      const parsedDate = this.parseDateString(dateText);
+      date = parsedDate || dateText;
+      if (!lastUpdated) {
+        lastUpdated = parsedDate || dateText;
+      }
+    }
+
+    const result: { date?: string | Date; lastUpdated?: string | Date } = {};
+    if (date) result.date = date;
+    if (lastUpdated) result.lastUpdated = lastUpdated;
+    return result;
+  }
+
+  /**
+   * 解析小说页面 HTML（包含基本信息）
+   * @param html HTML 内容
+   * @param baseUrl 基础 URL（用于构建完整链接）
+   * @returns 解析后的小说基本信息
+   */
+  protected parseNovelPage(
+    html: string,
+    _baseUrl: string,
+  ): {
+    title: string;
+    author?: string;
+    description?: string;
+    tags?: string[];
+  } {
+    const $ = cheerio.load(html);
+
+    // 提取标题
+    let title = $('#novel_title').text().trim();
+    if (!title) {
+      title = $('h1').first().text().trim();
+    }
+    if (!title) {
+      title = $('title').first().text().trim();
+    }
+    if (!title) {
+      title = '未知标题';
+    }
+
+    // 提取作者
+    // 优先从 .p-novel__author 中提取
+    let author: string | undefined = $('.p-novel__author a').first().text().trim();
+    if (!author) {
+      // 如果没有找到链接，尝试从 .p-novel__author 的文本中提取（移除"作者："前缀）
+      const authorText = $('.p-novel__author').text().trim();
+      if (authorText) {
+        author = authorText.replace(/^作者[：:]\s*/, '').trim();
+        if (author === '') {
+          author = undefined;
+        }
+      }
+    }
+    if (!author) {
+      // 回退到旧的选择器
+      author = $('#novel_writername').text().trim();
+    }
+    if (!author) {
+      author = $('a[href*="/user/"]').first().text().trim();
+    }
+    if (!author) {
+      author = undefined;
+    }
+
+    // 提取描述
+    let description: string | undefined = $('#novel_ex').text().trim();
+    if (!description) {
+      description = $('meta[name="description"]').attr('content')?.trim();
+    }
+
+    // 提取标签
+    const tags: string[] = [];
+    $('.novel_tag, [class*="tag"]').each((_, el) => {
+      const tagText = $(el).text().trim();
+      if (tagText) {
+        tags.push(tagText);
+      }
+    });
+
+    const result: {
+      title: string;
+      author?: string;
+      description?: string;
+      tags?: string[];
+    } = {
+      title,
+    };
+    if (author) {
+      result.author = author;
+    }
+    if (description) {
+      result.description = description;
+    }
+    if (tags.length > 0) {
+      result.tags = tags;
+    }
+    return result;
+  }
+
+  /**
+   * 解析小说页面（支持分页获取所有章节）
+   * @param baseUrl 小说主页 URL
+   * @returns 解析后的小说信息（包含所有页面的章节）
+   */
+  protected async parseNovelPageWithPagination(baseUrl: string): Promise<ParsedNovelInfo> {
+    // 获取第一页
+    let firstPageHtml: string;
+    try {
+      firstPageHtml = await this.fetchPage(baseUrl);
+    } catch (error) {
+      // 检查是否是 404 错误
+      if (error instanceof Error && error.message.includes('404')) {
+        throw new Error('小说页面不存在 (404)');
+      }
+      throw error;
+    }
+
+    const basicInfo = this.parseNovelPage(firstPageHtml, baseUrl);
+    const firstPageData = this.parseNovelPageSingle(firstPageHtml, baseUrl);
+
+    // 合并所有页面的章节和卷信息
+    const allChapters: ParsedChapterInfo[] = [...firstPageData.chapters];
+    const allVolumes: Array<{ title: string; startIndex: number }> = [...firstPageData.volumes];
+    let currentChapterIndex = firstPageData.chapters.length;
+
+    // 使用 getNextPageUrl 遍历后续页面
+    const visitedUrls = new Set<string>([this.normalizeUrl(baseUrl)]);
+    let currentUrl = baseUrl;
+    let currentHtml = firstPageHtml;
+
+    // 安全上限，防止意外循环
+    const MAX_PAGES = 500;
+    let pageCount = 1;
+
+    while (pageCount < MAX_PAGES) {
+      const nextUrl = this.getNextPageUrl(currentHtml, currentUrl);
+
+      if (!nextUrl) {
+        break; // 没有下一页
+      }
+
+      const normalizedNextUrl = this.normalizeUrl(nextUrl);
+      if (visitedUrls.has(normalizedNextUrl)) {
+        break; // 已经访问过
+      }
+      visitedUrls.add(normalizedNextUrl);
+
+      try {
+        currentUrl = nextUrl;
+        currentHtml = await this.fetchPage(currentUrl);
+
+        const pageData = this.parseNovelPageSingle(currentHtml, currentUrl);
+
+        if (pageData.chapters.length === 0) {
+          // 如果页面没有章节，可能是空页或错误页，停止
+          break;
+        }
+
+        if (pageData.volumes.length > 0) {
+          const updatedVolumes = pageData.volumes.map((volume) => ({
+            title: volume.title,
+            startIndex: volume.startIndex + currentChapterIndex,
+          }));
+
+          updatedVolumes.forEach((vol) => {
+            const lastVol = allVolumes[allVolumes.length - 1];
+
+            // 如果该卷从当前页面的起始位置开始
+            if (vol.startIndex === currentChapterIndex) {
+              if (lastVol) {
+                // 如果标题与上一卷相同，视为重复（分页导致的标题重复）
+                if (lastVol.title === vol.title) {
+                  return;
+                }
+                // 如果标题是默认的"正文"，视为上一卷的延续（分页导致的无标题）
+                if (vol.title === '正文') {
+                  return;
+                }
+              }
+            }
+
+            allVolumes.push(vol);
+          });
+        }
+
+        allChapters.push(...pageData.chapters);
+        currentChapterIndex += pageData.chapters.length;
+        pageCount++;
+      } catch (error) {
+        console.warn(`Failed to fetch page ${currentUrl}:`, error);
+        break; // 获取失败，停止
+      }
+    }
+
+    // 构建结果
+    const result: ParsedNovelInfo = {
+      title: basicInfo.title,
+      chapters: allChapters,
+      webUrl: baseUrl,
+    };
+
+    if (basicInfo.author) {
+      result.author = basicInfo.author;
+    }
+
+    if (basicInfo.description) {
+      result.description = basicInfo.description;
+    }
+
+    if (basicInfo.tags) {
+      result.tags = basicInfo.tags;
+    }
+
+    // 如果有卷信息，添加到结果中
+    if (allVolumes.length > 0) {
+      result.volumes = allVolumes.map((volume) => ({
+        title: volume.title,
+        startIndex: volume.startIndex,
+      }));
+    }
+
+    return result;
+  }
+
+  /**
+   * 解析日期字符串为 Date 对象（覆盖基类方法以支持 ncode.syosetu.com 的日期格式）
+   * 支持格式：YYYY/MM/DD HH:mm
+   * @param dateString 日期字符串
+   * @returns Date 对象，如果解析失败则返回 undefined
+   */
+  protected override parseDateString(dateString: string): Date | undefined {
+    // 格式：YYYY/MM/DD HH:mm
+    const match = dateString.match(/(\d{4})\/(\d{1,2})\/(\d{1,2})(?:\s+(\d{1,2}):(\d{1,2}))?/);
+    const ymd = this.parseYearMonthDay(match);
+    if (!ymd) return undefined;
+    const hour = match && match[4] ? parseInt(match[4], 10) : 0;
+    const minute = match && match[5] ? parseInt(match[5], 10) : 0;
+    return new Date(ymd.year, ymd.month, ymd.day, hour, minute);
+  }
+
+  /**
+   * 将 ncode.syosetu.com 小说信息转换为 Novel 格式
+   * @param info 解析后的小说信息
+   * @returns Novel 对象
+   */
+  protected override convertToNovel(info: ParsedNovelInfo): Novel {
+    return this.buildNovelFromParsedInfo(info);
+  }
+}

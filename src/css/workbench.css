@@ -1,0 +1,227 @@
+/* 首页只负责阅读入口：清晰标题、安静的统计行、紧凑的最近阅读列表。 */
+html[data-appearance] .desktop-index {
+  max-width: 1160px;
+  padding: 38px clamp(24px, 3vw, 56px) 48px;
+  gap: 28px;
+}
+html[data-appearance] .desktop-index .dwh {
+  gap: 22px;
+}
+html[data-appearance] .desktop-index .dwh-main {
+  border: 0;
+  padding: 0;
+}
+html[data-appearance] .desktop-index .dwh-copy {
+  gap: 12px;
+}
+html[data-appearance] .desktop-index .dwh-title {
+  font-size: 30px;
+  line-height: 1.3;
+  font-family: inherit;
+  font-weight: 650;
+}
+html[data-appearance] .desktop-index .dwh-eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+html[data-appearance] .desktop-index .dwh-desc {
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--ui-muted);
+}
+html[data-appearance] .desktop-index .dwm-grid {
+  gap: 0;
+  padding: 16px 0;
+  border-block: 1px solid var(--ui-border);
+}
+html[data-appearance] .desktop-index .dwm-card {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0 24px;
+  gap: 10px;
+}
+html[data-appearance] .desktop-index .dwm-card:first-child {
+  padding-left: 0;
+}
+html[data-appearance] .desktop-index .dwm-card + .dwm-card {
+  border-left: 1px solid var(--ui-border);
+}
+html[data-appearance] .desktop-index .dwm-label {
+  font-size: 12px;
+  letter-spacing: 0;
+  color: var(--ui-muted);
+}
+html[data-appearance] .desktop-index .dwm-value {
+  font-family: inherit;
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+html[data-appearance] .continue-hero {
+  border: 1px solid var(--ui-border);
+  border-radius: 18px;
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+}
+html[data-appearance] .continue-hero .continue-hero-grid {
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 32px;
+  padding: 28px 32px;
+}
+html[data-appearance] .continue-hero .continue-hero-cover-wrap {
+  width: 132px;
+  border-radius: 7px;
+  box-shadow: 0 8px 18px rgb(0 0 0 / 16%);
+}
+html[data-appearance] .continue-hero .continue-hero-body {
+  gap: 12px;
+}
+html[data-appearance] .continue-hero .continue-hero-title {
+  font-size: clamp(24px, 2vw, 32px);
+  line-height: 1.5;
+}
+html[data-appearance] .continue-hero .continue-hero-eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+}
+html[data-appearance] .continue-hero .continue-hero-status {
+  font-size: 11px;
+  font-family: inherit;
+  color: var(--ui-muted);
+}
+html[data-appearance] .continue-hero .continue-hero-stat dt {
+  font-size: 12px;
+  letter-spacing: 0;
+  color: var(--ui-muted);
+}
+html[data-appearance] .continue-hero .continue-hero-stat dd {
+  font-family: inherit;
+  font-size: 15px;
+}
+html[data-appearance] .continue-hero .continue-hero-cta {
+  background: var(--ui-button);
+  color: var(--ui-button-text);
+  border-color: var(--ui-button);
+  padding: 11px 20px;
+  border-radius: 9px;
+}
+html[data-appearance] .continue-hero .continue-hero-cta:hover {
+  filter: brightness(1.08);
+}
+html[data-appearance] .continue-hero .continue-hero-cta--ghost {
+  background: transparent;
+  color: var(--ui-muted);
+  border-color: var(--ui-border);
+}
+html[data-appearance] .desktop-index .section-head {
+  margin-bottom: 14px;
+  gap: 4px;
+}
+html[data-appearance] .desktop-index .section-title {
+  font-family: inherit;
+  font-size: 17px;
+  line-height: 1.5;
+}
+html[data-appearance] .desktop-index .section-eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--ui-muted);
+}
+html[data-appearance] .desktop-index .quick-actions-grid {
+  gap: 14px;
+}
+html[data-appearance] .desktop-index .quick-action {
+  background: var(--ui-card);
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  padding: 19px;
+  row-gap: 6px;
+}
+html[data-appearance] .desktop-index .quick-action:hover {
+  border-color: var(--ui-accent);
+  box-shadow: var(--ui-shadow);
+}
+html[data-appearance] .desktop-index .quick-action-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--tsukuyomi-opacity-10);
+  color: var(--ui-accent);
+}
+html[data-appearance] .desktop-index .quick-action-label {
+  font-size: 14px;
+}
+html[data-appearance] .desktop-index .quick-action-hint {
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--ui-muted);
+}
+html[data-appearance] .desktop-index .recent-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 14px;
+}
+html[data-appearance] .desktop-index .recent-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 18px;
+  padding: 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-card);
+}
+html[data-appearance] .desktop-index .recent-card:hover {
+  box-shadow: var(--ui-shadow);
+  border-color: var(--ui-accent);
+}
+html[data-appearance] .desktop-index .recent-card-cover {
+  width: 64px;
+  flex-shrink: 0;
+}
+html[data-appearance] .desktop-index .recent-card-body {
+  min-width: 0;
+  flex: 1;
+  gap: 10px;
+}
+html[data-appearance] .desktop-index .recent-card-title {
+  font-family: inherit;
+  font-size: 14px;
+  min-height: auto;
+  line-height: 1.6;
+}
+html[data-appearance] .desktop-index .recent-card-meta {
+  font-family: inherit;
+  font-size: 11px;
+  color: var(--ui-muted);
+}
+html[data-appearance] .desktop-index .recent-card-meta-item--time {
+  color: var(--ui-muted);
+}
+html[data-appearance] .desktop-index .state-surface {
+  background: var(--ui-card);
+  border-color: var(--ui-border);
+}
+@media (max-width: 1100px) {
+  html[data-appearance] .desktop-index {
+    padding: 24px;
+    gap: 22px;
+  }
+  html[data-appearance] .desktop-index .dwm-card {
+    padding: 0 14px;
+  }
+  html[data-appearance] .continue-hero .continue-hero-grid {
+    padding: 24px;
+    gap: 24px;
+    grid-template-columns: 104px minmax(0, 1fr);
+  }
+  html[data-appearance] .continue-hero .continue-hero-cover-wrap {
+    width: 104px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-appearance] .desktop-index *,
+  .desktop-shell-rail,
+  .desktop-shell-aside {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

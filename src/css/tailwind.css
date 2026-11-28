@@ -1,0 +1,313 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tsukuyomi design-system webfonts
+   - Noto Serif JP → display / brand / 日本語 / 读书页面正文
+   - Noto Sans SC  → UI / 简体中文与英文正文
+   - JetBrains Mono → 代码、统计数字、快捷键
+   字体通过 index.html 的 <link rel="preconnect"> + <link rel="stylesheet"> 加载，
+   避免 CSS @import 的解析阻塞和额外往返。 */
+
+/* Base layer for the Tsukuyomi theme */
+@layer base {
+  html,
+  body,
+  #q-app {
+    height: 100%;
+    @apply bg-night-950 text-moon-50 font-ui;
+    /* 增强的背景渐变 - 多层月夜效果，添加对比色 */
+    /* Highlight（薄藍）, Accent（銀月）, Secondary（影墨）, 对比色（暖色调）*/
+    background-image:
+      /* 对比色 - 温暖的琥珀色（与冷色调形成对比）*/
+      radial-gradient(circle at 50% 20%, rgba(255, 183, 77, 0.08), transparent 60%),
+      /* 对比色 - 柔和的紫色（与蓝色形成对比）*/
+        radial-gradient(circle at 70% 30%, rgba(186, 104, 200, 0.06), transparent 65%),
+      /* 顶部左侧 - 明亮的月光效果（Highlight 薄藍）*/
+        radial-gradient(circle at 15% 15%, rgba(109, 136, 168, 0.35), transparent 45%),
+      /* 顶部右侧 - 明亮的月光效果（Accent 銀月）*/
+        radial-gradient(circle at 85% 10%, rgba(174, 183, 198, 0.28), transparent 50%),
+      /* 中间左侧 - 中等强度的月光 */
+        radial-gradient(circle at 25% 50%, rgba(109, 136, 168, 0.15), transparent 55%),
+      /* 中间右侧 - 中等强度的月光 */
+        radial-gradient(circle at 75% 50%, rgba(174, 183, 198, 0.18), transparent 60%),
+      /* 底部左侧 - 微妙的月光反射 */
+        radial-gradient(circle at 10% 85%, rgba(109, 136, 168, 0.12), transparent 65%),
+      /* 底部右侧 - 微妙的月光反射 */
+        radial-gradient(circle at 90% 90%, rgba(174, 183, 198, 0.15), transparent 70%),
+      /* 中心 - 柔和的月光扩散 */
+        radial-gradient(circle at 50% 50%, rgba(233, 237, 245, 0.05), transparent 75%),
+      /* 基础渐变 - Secondary（影墨）- 增强明暗对比 */
+        linear-gradient(135deg, #0a0c0f 0%, #0f1114 20%, #1c1f26 50%, #242730 80%, #2c2f3a 100%);
+    background-attachment: fixed;
+  }
+
+  /*
+   * 仿真书籍主题：仅覆盖设计 token，不修改业务组件结构。这样侧栏、对话框和
+   * Teleport 到 body 的浮层会同步进入暖色阅读状态，而已有月夜主题保持原样。
+   */
+  html[data-appearance='book'] {
+    color-scheme: light;
+    --primary-color: #74472b;
+    --primary-color-text: #fff9ed;
+    --primary-200: #51311f;
+    --primary-300: #6b4228;
+    --primary-500: #895832;
+    --primary-opacity-10: rgba(116, 71, 43, 0.1);
+    --primary-opacity-15: rgba(116, 71, 43, 0.15);
+    --primary-opacity-20: rgba(116, 71, 43, 0.2);
+    --primary-opacity-30: rgba(116, 71, 43, 0.3);
+    --primary-opacity-40: rgba(116, 71, 43, 0.4);
+    --primary-opacity-50: rgba(116, 71, 43, 0.5);
+    --primary-opacity-60: rgba(116, 71, 43, 0.6);
+    --primary-opacity-70: rgba(116, 71, 43, 0.7);
+    --primary-opacity-80: rgba(116, 71, 43, 0.8);
+    --primary-opacity-85: rgba(116, 71, 43, 0.85);
+    --primary-opacity-90: rgba(81, 49, 31, 0.9);
+    --primary-opacity-95: rgba(81, 49, 31, 0.95);
+    --primary-opacity-100: #51311f;
+    --moon-white: #51311f;
+    --paper: #fff8e7;
+    --moon-opacity-30: rgba(60, 40, 28, 0.3);
+    --moon-opacity-40: rgba(60, 40, 28, 0.4);
+    --moon-opacity-50: rgba(60, 40, 28, 0.5);
+    --moon-opacity-60: rgba(60, 40, 28, 0.6);
+    --moon-opacity-70: rgba(60, 40, 28, 0.7);
+    --moon-opacity-80: rgba(60, 40, 28, 0.8);
+    --moon-opacity-85: rgba(60, 40, 28, 0.85);
+    --moon-opacity-90: rgba(60, 40, 28, 0.9);
+    --moon-opacity-95: rgba(60, 40, 28, 0.95);
+    --moon-opacity-100: #3c281c;
+    --moon-50-opacity-35: rgba(60, 40, 28, 0.35);
+    --moon-50-opacity-50: rgba(60, 40, 28, 0.5);
+    --moon-50-opacity-55: rgba(60, 40, 28, 0.55);
+    --moon-50-opacity-60: rgba(60, 40, 28, 0.6);
+    --moon-50-opacity-70: rgba(60, 40, 28, 0.7);
+    --moon-50-opacity-75: rgba(60, 40, 28, 0.75);
+    --moon-50-opacity-80: rgba(60, 40, 28, 0.8);
+    --moon-50-opacity-85: rgba(60, 40, 28, 0.85);
+    --moon-50-opacity-90: rgba(60, 40, 28, 0.9);
+    --moon-50-opacity-92: rgba(60, 40, 28, 0.92);
+    --moon-50-opacity-95: rgba(60, 40, 28, 0.95);
+    --moon-50-opacity-96: rgba(60, 40, 28, 0.96);
+    --white-opacity-3: rgba(91, 56, 34, 0.03);
+    --white-opacity-4: rgba(91, 56, 34, 0.04);
+    --white-opacity-5: rgba(91, 56, 34, 0.05);
+    --white-opacity-6: rgba(91, 56, 34, 0.06);
+    --white-opacity-8: rgba(91, 56, 34, 0.08);
+    --white-opacity-10: rgba(91, 56, 34, 0.1);
+    --white-opacity-12: rgba(91, 56, 34, 0.12);
+    --white-opacity-15: rgba(91, 56, 34, 0.15);
+    --white-opacity-20: rgba(91, 56, 34, 0.2);
+    --white-opacity-30: rgba(91, 56, 34, 0.3);
+    --accent-silver: #9a5f32;
+    --accent-blue: #7c5838;
+    --shell-opacity-45: rgba(246, 233, 203, 0.45);
+    --shell-opacity-50: rgba(246, 233, 203, 0.5);
+    --shell-opacity-55: rgba(246, 233, 203, 0.55);
+    --shell-opacity-60: rgba(246, 233, 203, 0.6);
+    --shell-opacity-72: rgba(246, 233, 203, 0.72);
+    --shell-opacity-82: rgba(246, 233, 203, 0.82);
+    --shell-opacity-96: rgba(255, 249, 233, 0.96);
+    --translation-text-color: #6b4228;
+  }
+
+  html[data-appearance='book'],
+  html[data-appearance='book'] body,
+  html[data-appearance='book'] #q-app {
+    @apply bg-amber-50 text-stone-900;
+    background-color: #ead8b2;
+    background-image:
+      radial-gradient(circle at 10% 5%, rgba(255, 252, 234, 0.78), transparent 34%),
+      radial-gradient(circle at 88% 10%, rgba(130, 79, 43, 0.12), transparent 38%),
+      linear-gradient(135deg, #d4b98a 0%, #f4e6c7 45%, #cfad78 100%);
+    background-attachment: fixed;
+  }
+}
+
+/* 阅读区是书籍主题的视觉重心：纸张本身有轻微暖色渐变，但不使用纹理图片，
+   因而离线可用且不会干扰文字清晰度。 */
+html[data-appearance='book'] .book-main-content--reading {
+  background: linear-gradient(
+    90deg,
+    rgba(94, 55, 31, 0.14),
+    transparent 12%,
+    transparent 88%,
+    rgba(94, 55, 31, 0.12)
+  );
+}
+
+html[data-appearance='book'] .chapter-content-panel {
+  margin: 1.1rem 1.25rem;
+  border: 1px solid rgba(104, 67, 39, 0.22);
+  border-radius: 3px;
+  background:
+    linear-gradient(90deg, rgba(120, 77, 43, 0.08), transparent 3.5rem),
+    linear-gradient(105deg, #edddb9, #fff9e9 9%, #fff9e9 91%, #e9d4aa);
+  box-shadow:
+    0 12px 30px rgba(72, 43, 20, 0.16),
+    inset 0 0 2.5rem rgba(128, 81, 42, 0.05);
+}
+
+html[data-appearance='book'] .chapter-content-container--reading {
+  padding: 2.4rem clamp(1.2rem, 5vw, 5.5rem) 3rem;
+}
+
+html[data-appearance='book'] .paragraph-text {
+  color: #3c281c;
+}
+
+html[data-appearance='book'] .paragraph-translation {
+  color: var(--translation-text-color);
+}
+
+html[data-appearance='book'] .paragraph-translation-wrapper {
+  background-image: linear-gradient(to right, transparent, rgba(112, 72, 39, 0.28), transparent);
+}
+
+html[data-appearance='book'] .book-sidebar,
+html[data-appearance='book'] .app-right-panel-desktop,
+html[data-appearance='book'] .settings-tablet-card {
+  background-color: rgba(248, 237, 211, 0.94);
+}
+
+html[data-appearance='book'] .settings-nav-item {
+  background: rgba(255, 249, 233, 0.72);
+}
+
+/* 全局样式：使所有 DataView 的分页器固定在底部 */
+@layer components {
+  .p-dataview {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: transparent !important;
+  }
+
+  .p-dataview-content {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    min-height: 0;
+    background: transparent !important;
+  }
+
+  .p-paginator {
+    flex-shrink: 0;
+    margin-top: auto;
+  }
+
+  /* 确保在 flex 容器中的 DataView 正常工作 */
+  .flex.flex-col .p-dataview {
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* 主题标签样式 */
+  .site-badge,
+  .novel-tag {
+    padding: 0.125rem 0.5rem;
+    font-size: 0.75rem;
+    background: var(--primary-opacity-10);
+    color: var(--primary-opacity-80);
+    border: 1px solid var(--primary-opacity-30);
+    border-radius: 4px;
+    font-weight: 500;
+  }
+
+  .novel-tag {
+    padding: 0.25rem 0.5rem;
+  }
+
+  /* 主题数字样式 */
+  .novel-word-count {
+    color: var(--primary-opacity-80);
+    font-weight: 500;
+  }
+
+  /* 搜索输入组样式 - 确保搜索框可以收缩，所有按钮保持在同一行 */
+  .search-input-group {
+    min-width: 0;
+    flex: 1 1 auto;
+    max-width: 400px;
+  }
+
+  .search-input-group :deep(.p-inputtext) {
+    min-width: 0;
+  }
+
+  /* 输入操作按钮组样式 - 用于清除/复制按钮 */
+  .input-action-addon {
+    padding: 0 !important;
+    display: flex !important;
+    align-items: stretch !important;
+    width: auto;
+  }
+
+  .input-action-addon .input-action-button {
+    width: 100% !important;
+    height: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0.5rem !important;
+    min-width: 2.5rem;
+    margin: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  .adaptive-dialog-fullscreen.p-dialog {
+    margin: 0 !important;
+    border-radius: 0 !important;
+    max-height: 100dvh !important;
+    height: 100dvh !important;
+    width: 100vw !important;
+  }
+
+  .adaptive-dialog-fullscreen .p-dialog-header,
+  .adaptive-dialog-fullscreen .p-dialog-content,
+  .adaptive-dialog-fullscreen .p-dialog-footer {
+    padding-left: max(1rem, env(safe-area-inset-left)) !important;
+    padding-right: max(1rem, env(safe-area-inset-right)) !important;
+  }
+
+  .adaptive-dialog-fullscreen .p-dialog-header {
+    padding-top: max(1rem, env(safe-area-inset-top)) !important;
+  }
+
+  .adaptive-dialog-fullscreen .p-dialog-footer {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom)) !important;
+  }
+
+  /* 设计系统：全局统一 PrimeVue Dialog 标题排印 */
+  /* 标题用 Noto Serif JP（font-display），强调文学感；正文仍用 Noto Sans SC */
+  .p-dialog-header .p-dialog-title,
+  .p-dialog-header span.p-dialog-title {
+    font-family: 'Noto Serif JP', 'Songti SC', 'STSong', 'SimSun', serif;
+    font-weight: 600;
+    font-size: 1.125rem;
+    letter-spacing: -0.005em;
+    color: var(--fg-1, rgba(247, 244, 236, 1));
+  }
+
+  /* 首页桌面卡片公共表面：最近编辑卡与快速操作卡共用同一套底色/边框/过渡，集中在此避免重复 */
+  /* 各组件 scoped 样式仍负责自身布局（flex / grid / padding）与差异化 hover（位移、阴影） */
+  .recent-card,
+  .quick-action {
+    border-radius: 10px;
+    border: 1px solid var(--white-opacity-8, var(--white-opacity-8));
+    background: var(--shell-opacity-50); /* near-black overlay, kept as-is */
+    color: inherit;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+    transition: all 160ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .recent-card:hover,
+  .quick-action:hover {
+    border-color: var(--tsukuyomi-200-opacity-30); /* token: tsukuyomi-200 @ 30% */
+    background: var(--tsukuyomi-200-opacity-6); /* token: tsukuyomi-200 @ 6% */
+  }
+}

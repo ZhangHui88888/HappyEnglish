@@ -1,0 +1,24 @@
+// Quasar SCSS (& Sass) Variables
+// --------------------------------------------------
+// NOTE: This project uses TailwindCSS for theming instead of Quasar's theme system.
+// These variables are kept for compatibility with Quasar components that may still
+// reference them, but the primary styling should be done through TailwindCSS classes.
+//
+// TailwindCSS theme colors are defined in tailwind.config.cjs:
+// - luna: primary color palette (#f0458b)
+// - night: dark background colors (#0b1026, #070a1a)
+// - moon: light text colors (#f6f3d1)
+//
+// To customize the theme, update tailwind.config.cjs instead of this file.
+
+$primary: #E9EDF5; // Primary（月白）(matches primary-200 in TailwindCSS)
+$secondary: #1C1F26; // Secondary（影墨）(matches night-200 in TailwindCSS)
+$accent: #AEB7C6; // Accent（銀月）(matches accent-500 in TailwindCSS)
+
+$dark: #1C1F26; // Secondary（影墨）(matches night-200 in TailwindCSS)
+$dark-page: #0F1114; // Dark page (matches night-400 in TailwindCSS)
+
+$positive: #21ba45;
+$negative: #c10015;
+$info: #31ccec;
+$warning: #f2c037;

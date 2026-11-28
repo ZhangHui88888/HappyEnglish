@@ -1,0 +1,51 @@
+/* 跨设备外壳与 Teleport 浮层使用相同表面，避免亮色页面出现深色侧栏。 */
+html[data-appearance]
+  :is(
+    .tsm-sysbar-tablet,
+    .tsm-sysbar,
+    .tablet-navrail,
+    .mobile-tabbar,
+    .tcp-shell,
+    .tpp-shell,
+    .mbs-sheet,
+    .mbs-footer
+  ) {
+  background: var(--ui-panel);
+  border-color: var(--ui-border);
+  color: rgb(var(--ui-ink));
+}
+html[data-appearance]
+  :is(
+    .tst-chip,
+    .tst-brand-name,
+    .tst-brand-version,
+    .tsm-sys-chip,
+    .sys-brand-name,
+    .sys-brand-version,
+    .rail-item,
+    .mobile-tabbar .tab,
+    .tpp-close,
+    .tpp-appbar-title,
+    .tpp-appbar-sub,
+    .mbs-title,
+    .mbs-close,
+    .pp-icon-btn
+  ) {
+  color: var(--ui-muted);
+}
+html[data-appearance]
+  :is(.rail-item.active, .mobile-tabbar .tab.active, .mobile-tabbar .tab.active i) {
+  color: var(--ui-accent);
+}
+html[data-appearance] .p-button-text:not(.p-button-danger),
+html[data-appearance] .p-dialog-close-button {
+  color: var(--ui-accent);
+}
+html[data-appearance='book']
+  .translation-progress
+  :is(.state-transition-badge, .state-from, .state-arrow, .state-to) {
+  color: #745694;
+}
+html[data-appearance='book'] .translation-progress .stream-chunk-sep {
+  color: #3a60a3;
+}

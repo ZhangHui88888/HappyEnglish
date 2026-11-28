@@ -1,0 +1,51 @@
+/* 使用书页的可用宽度适配，而非整个屏幕；侧栏展开后会自动重新排版。 */
+html[data-reader-fullscreen]
+  .desktop-shell
+  :is(.dsk-sysbar, .dsk-statusbar, .desktop-shell-rail, .desktop-shell-aside, .book-sidebar) {
+  display: none;
+}
+
+.chapter-content-panel {
+  container-type: inline-size;
+  container-name: reader;
+}
+
+html[data-appearance]
+  .chapter-content-panel
+  .chapter-content-container:not(.chapter-content-container--full) {
+  --reader-font-size: clamp(1.125rem, calc(1rem + 0.45cqi), 1.875rem);
+  max-width: clamp(56rem, 84cqi, 120rem);
+  padding: clamp(1.5rem, 2.5cqi, 3.5rem) clamp(1.25rem, 4cqi, 5rem) 3rem;
+}
+
+html[data-appearance]
+  .chapter-content-panel
+  :is(.paragraph-text, .paragraph-translation, .translation-text, .original-text) {
+  font-size: var(--reader-font-size);
+  line-height: 1.9;
+}
+
+/* 译文比原文略大，降低英文长句阅读时的辨识负担。 */
+html[data-appearance] .chapter-content-panel .paragraph-translation {
+  font-size: calc(var(--reader-font-size) * 1.1);
+}
+
+html[data-appearance] .chapter-content-panel :is(.chapter-title, .preview-chapter-title) {
+  font-size: clamp(1.875rem, calc(1.5rem + 0.75cqi), 3rem);
+  line-height: 1.4;
+}
+
+html[data-appearance]
+  .chapter-content-panel
+  :is(.chapter-stat-item, .chapter-meta, .preview-stat-item) {
+  font-size: clamp(0.8125rem, calc(0.75rem + 0.2cqi), 1.125rem);
+}
+
+/* 窄窗口优先把空间留给内容，保留选中高亮需要的最小边距。 */
+@container reader (max-width: 800px) {
+  html[data-appearance]
+    .chapter-content-panel
+    .chapter-content-container:not(.chapter-content-container--full) {
+    padding-inline: 1rem;
+  }
+}

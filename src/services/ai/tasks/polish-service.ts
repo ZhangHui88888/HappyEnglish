@@ -1,0 +1,167 @@
+// fallow-ignore-next-line code-duplication
+import type { AIModel } from 'src/services/ai/types/ai-model';
+import type { TextGenerationStreamCallback } from 'src/services/ai/types/ai-service';
+import type { Paragraph } from 'src/models/novel';
+import type { ActionInfo } from 'src/services/ai/tools/types';
+import type { ToastCallback } from 'src/services/ai/tools/toast-helper';
+import type { AIProcessingStore } from './utils/task-types';
+import type { TranslationLanguage } from 'src/constants/languages';
+import { pickTextTaskOptions, processTextTask } from './utils/text-task-processor';
+import { buildChangedParagraphsExtractCallback } from './utils/paragraph-task-shared';
+import {
+  buildPolishSystemPrompt,
+  buildSingleParagraphPolishSystemPrompt,
+  buildSingleParagraphPolishUserPrompt,
+} from './prompts';
+import {
+  processSingleParagraph,
+  type SingleParagraphOptions,
+  type SingleParagraphResult,
+} from './utils/single-paragraph-processor';
+
+/**
+ * 润色服务选项
+ */
+export interface PolishServiceOptions {
+  targetLanguage?: TranslationLanguage;
+  /**
+   * 流式数据回调函数，用于接收润色过程中的数据块
+   */
+  onChunk?: TextGenerationStreamCallback;
+  /**
+   * 进度回调函数
+   */
+  onProgress?: (progress: { total: number; current: number; currentParagraphs?: string[] }) => void;
+  /**
+   * AI 执行操作时的回调
+   */
+  onAction?: (action: ActionInfo) => void;
+  /**
+   * Toast 回调函数
+   */
+  onToast?: ToastCallback;
+  /**
+   * 段落润色回调函数
+   */
+  onParagraphPolish?: (translations: { id: string; translation: string }[]) => void;
+  /**
+   * 取消信号
+   */
+  signal?: AbortSignal;
+  /**
+   * 书籍 ID
+   */
+  bookId?: string;
+  /**
+   * 当前段落 ID（可选，用于单段落润色时提供上下文）
+   */
+  currentParagraphId?: string;
+  /**
+   * 章节 ID
+   */
+  chapterId?: string;
+  /**
+   * 章节标题
+   */
+  chapterTitle?: string;
+  /**
+   * 分块大小
+   */
+  chunkSize?: number;
+  /**
+   * AI 处理 Store
+   */
+  aiProcessingStore?: AIProcessingStore;
+  /**
+   * 章节全量段落（包含空段落），用于构建正确的原始索引映射
+   */
+  allChapterParagraphs?: Paragraph[];
+}
+
+/**
+ * 润色结果
+ */
+export interface PolishResult {
+  text: string;
+  taskId?: string;
+  paragraphTranslations?: { id: string; translation: string }[];
+  actions?: ActionInfo[];
+}
+
+/**
+ * 润色服务
+ * 使用 AI 服务进行文本润色，支持术语 CRUD 工具和翻译历史参考
+ */
+export class PolishService {
+  /**
+   * 润色文本
+   * @param content 要润色的段落列表（必须包含翻译历史）
+   * @param model AI 模型配置
+   * @param options 润色选项（可选）
+   * @returns 润色后的文本和任务 ID（如果使用了任务管理）
+   */
+  static async polish(
+    content: Paragraph[],
+    model: AIModel,
+    options?: PolishServiceOptions,
+  ): Promise<PolishResult> {
+    // 构建段落提取回调
+    const onParagraphsExtracted = buildChangedParagraphsExtractCallback({
+      onChangedParagraphs: options?.onParagraphPolish,
+      logLabel: 'PolishService',
+      taskLabel: '段落润色',
+    });
+
+    return processTextTask(
+      content,
+      model,
+      pickTextTaskOptions(options),
+      {
+        taskType: 'polish',
+        logLabel: 'PolishService',
+        temperature: model.isDefault.proofreading?.temperature ?? 0.7,
+        requiresTranslation: true,
+        onlyChangedParagraphs: true,
+        buildSystemPrompt: (params) =>
+          buildPolishSystemPrompt({
+            todosPrompt: params.todosPrompt,
+            bookContextSection: params.bookContextSection,
+            chapterContextSection: params.chapterContextSection,
+            specialInstructionsSection: params.specialInstructionsSection,
+            tools: params.tools,
+            skipAskUser: params.skipAskUser,
+            enableOriginalTextValidation: params.enableOriginalTextValidation,
+            ...(options?.targetLanguage ? { targetLanguage: options.targetLanguage } : {}),
+          }),
+        onParagraphsExtracted,
+      },
+    );
+  }
+
+  /**
+   * 单段落润色（简化模式，无状态机）
+   * @param paragraph 要润色的段落
+   * @param model AI 模型配置
+   * @param options 润色选项
+   */
+  static async polishSingle(
+    paragraph: Paragraph,
+    model: AIModel,
+    options?: SingleParagraphOptions,
+  ): Promise<SingleParagraphResult> {
+    return processSingleParagraph(paragraph, model, options || {}, {
+      taskType: 'polish',
+      logLabel: 'PolishService',
+      temperature: model.isDefault.proofreading?.temperature ?? 0.7,
+      buildSystemPrompt: (params) =>
+        buildSingleParagraphPolishSystemPrompt({
+          bookContextSection: params.bookContextSection,
+          chapterContextSection: params.chapterContextSection,
+          specialInstructionsSection: params.specialInstructionsSection,
+          tools: params.tools,
+          ...(options?.targetLanguage ? { targetLanguage: options.targetLanguage } : {}),
+        }),
+      buildUserPrompt: (params) => buildSingleParagraphPolishUserPrompt(params),
+    });
+  }
+}

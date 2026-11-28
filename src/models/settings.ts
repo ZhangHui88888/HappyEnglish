@@ -1,0 +1,205 @@
+import type { AIModel, AIModelDefaultTasks } from '../services/ai/types/ai-model';
+import type { Novel, CoverHistoryItem } from './novel';
+import type { SyncConfig } from './sync';
+import type { Memory } from './memory';
+import type { AppLocale, TranslationLanguage } from 'src/constants/languages';
+
+/**
+ * 任务默认模型配置
+ * 键为任务类型，值为模型 ID 或 null（表示未设置）
+ */
+export type TaskDefaultModels = {
+  [K in keyof AIModelDefaultTasks]?: string | null;
+};
+
+/**
+ * 记忆注入设置
+ */
+export interface MemoryInjectionSettings {
+  /**
+   * 字符预算：一次翻译注入记忆的总字符数上限
+   * 默认值：2000
+   */
+  charBudget: number;
+  /**
+   * 是否启用语义检索（本地嵌入)
+   * 默认值：true
+   */
+  enableSemantic: boolean;
+  /**
+   * 最低分数阈值：低于此分的记忆不会被注入
+   * 默认值：0.3（最大得分 1.0）
+   */
+  minScoreThreshold: number;
+  /**
+   * 是否已看过"语义记忆检索"首次使用温和提示
+   * 默认值：false
+   */
+  hasSeenIntro: boolean;
+  /**
+   * 嵌入模型是否已成功下载并缓存过
+   * 默认值：false。首次初始化成功后设为 true，
+   * 用于区分"从未下载"和"已缓存可预热"两种场景。
+   */
+  embeddingModelCached: boolean;
+}
+
+/**
+ * 网站-代理映射条目
+ */
+export interface ProxySiteMappingEntry {
+  /**
+   * 是否启用此映射规则
+   * 默认值：true
+   */
+  enabled?: boolean;
+  /**
+   * 可用的代理 URL 列表
+   */
+  proxies: string[];
+}
+
+/**
+ * 应用设置接口
+ */
+export interface AppSettings {
+  /** 用户界面语言；不影响书籍的翻译方向。 */
+  appLocale?: AppLocale;
+  /** 翻译原文语言。 */
+  translationSourceLanguage?: TranslationLanguage;
+  /** 翻译目标语言，也是润色与校对所处理的语言。 */
+  translationTargetLanguage?: TranslationLanguage;
+  /** 默认听书声线。 */
+  audiobookVoiceId?: string;
+  /** Kokoro 合成速度。 */
+  audiobookSynthesisSpeed?: number;
+  /** 播放器默认播放倍率。 */
+  audiobookPlaybackRate?: number;
+  /** 章节结束后是否连续播放下一章。 */
+  audiobookContinuousPlayback?: boolean;
+  /**
+   * 应用外观。moonlit 保留原有月夜工作台，book 使用暖色纸张阅读界面。
+   */
+  appearanceTheme?: 'moonlit' | 'book';
+  /**
+   * 最后编辑时间
+   */
+  lastEdited: Date;
+  /**
+   * 爬虫并发数限制（同时进行的请求数量）
+   * 默认值：3
+   */
+  scraperConcurrencyLimit: number;
+  /**
+   * 各任务的默认 AI 模型配置
+   * 键为任务类型（translation、proofreading、termsTranslation、assistant）
+   * 值为模型 ID 或 null（表示未设置）
+   */
+  taskDefaultModels?: TaskDefaultModels;
+  /**
+   * 最后打开的设置标签页索引
+   * 默认值：0（第一个标签页）
+   */
+  lastOpenedSettingsTab?: number;
+  /**
+   * 是否启用代理
+   * 默认值：true
+   */
+  proxyEnabled?: boolean;
+  /**
+   * 代理 URL 模板
+   * 格式：http://abc.xyz?url={url}
+   * 其中 {url} 会被替换为实际要请求的 URL
+   * 默认值：https://api.allorigins.win/raw?url={url}
+   */
+  proxyUrl?: string;
+  /**
+   * 是否在遇到错误时自动切换代理服务
+   * 默认值：false
+   */
+  proxyAutoSwitch?: boolean;
+  /**
+   * 是否在自动切换代理成功时自动添加到网站-代理映射
+   * 默认值：true
+   */
+  proxyAutoAddMapping?: boolean;
+  /**
+   * 网站-代理映射关系
+   * 键为网站域名（如 "kakuyomu.jp"），值为映射配置（包含启用状态和代理 URL 列表）
+   * 当自动切换代理时，会自动记录成功的代理服务
+   */
+  proxySiteMapping?: Record<string, ProxySiteMappingEntry>;
+  /**
+   * 用户自定义的代理列表
+   * 每个代理包含名称和 URL
+   * 默认包含一些预设代理
+   */
+  proxyList?: Array<{
+    id: string;
+    name: string;
+    url: string;
+    description?: string;
+  }>;
+  /**
+   * Tavily 搜索 API Key
+   * 用于网络搜索功能 (https://tavily.com/)
+   */
+  tavilyApiKey?: string;
+  /**
+   * 书籍列表排序选项
+   * 默认值：'default'
+   */
+  booksSortOption?: string;
+  /**
+   * 是否已关闭首次启动快速开始弹窗
+   * 默认值：false（首次启动会自动展示）
+   */
+  quickStartDismissed?: boolean;
+  /**
+   * 记忆注入相关设置
+   */
+  memoryInjection?: MemoryInjectionSettings;
+  /**
+   * 全局开关:是否启用本地嵌入(Transformers.js + gte-multilingual-base)。
+   * 默认值:false(用户主动开启,避免首次启动就触发 ~340-465MB 模型下载)
+   *
+   * 关闭时:
+   * - 应用启动不 warmup / 不下载嵌入模型
+   * - EmbeddingQueue 收到的任务保留但不处理,等开启后再消费
+   * - `query_chapter` 工具直接返回"功能未启用"错误
+   * - 记忆检索降级为纯关键词(不走语义打分，访问时间不参与相关性排序)
+   *
+   * 此开关是"总电源",作用域覆盖记忆 + 章节两类嵌入;`memoryInjection.enableSemantic`
+   * 只是记忆注入打分管线里的语义信号子开关,在总开关为 true 时才有意义。
+   */
+  enableLocalEmbedding?: boolean;
+}
+
+export interface Settings {
+  aiModels: AIModel[];
+  sync: SyncConfig[];
+  novels: Novel[];
+  coverHistory?: CoverHistoryItem[];
+  memories?: Memory[];
+  appSettings?: AppSettings;
+}
+
+export interface ExportResult {
+  success: boolean;
+  message?: string;
+  error?: string;
+}
+
+export interface ImportResult {
+  success: boolean;
+  message?: string;
+  error?: string;
+  data?: {
+    models: AIModel[];
+    sync?: SyncConfig[];
+    novels: Novel[];
+    coverHistory: CoverHistoryItem[];
+    memories?: Memory[];
+    appSettings?: AppSettings;
+  };
+}

@@ -1,0 +1,495 @@
+<script setup lang="ts">
+/**
+ * 平板帮助页——横屏三栏（文档导航 + TOC + 正文），竖屏两个 overlay 抽屉。
+ *
+ * 参考 `BooksPageTablet` 的 dock 模式：横屏下 nav / TOC 参与 flex 布局；竖屏
+ * 下它们变成绝对定位的抽屉，由顶部工具栏的「文档」/「目录」按钮切换。
+ * 正文始终铺满剩余空间，避免在竖屏窄宽度下被三栏挤成一条。
+ */
+import { ref, watch, computed } from 'vue';
+import { injectHelpPage } from 'src/composables/help-page/useHelpPage';
+import { isPortrait } from 'src/utils/device-orientation';
+import HelpTabletNavList from './HelpTabletNavList.vue';
+import HelpTabletTocList from './HelpTabletTocList.vue';
+import HelpTabletState from './HelpTabletState.vue';
+
+const ctx = injectHelpPage();
+
+// 横屏默认 nav 展开、toc 展开即可（参与 flex）；竖屏默认都收起，让正文铺满。
+const isNavOpen = ref(!isPortrait());
+const isTocOpen = ref(false);
+
+// 把模板内的比较收进脚本侧，降低段落认知与圈复杂度
+const hasToc = computed(() => ctx.toc.value.length > 0);
+const helpState = computed<'loading' | 'error' | null>(() =>
+  ctx.loading.value ? 'loading' : ctx.error.value ? 'error' : null,
+);
+
+function toggleNav(): void {
+  isNavOpen.value = !isNavOpen.value;
+  if (isNavOpen.value && isPortrait()) isTocOpen.value = false;
+}
+function toggleToc(): void {
+  isTocOpen.value = !isTocOpen.value;
+  if (isTocOpen.value && isPortrait()) isNavOpen.value = false;
+}
+
+function selectDocument(doc: Parameters<typeof ctx.navigateToDocument>[0]): void {
+  ctx.navigateToDocument(doc);
+  if (isPortrait()) isNavOpen.value = false;
+}
+
+function selectHeading(id: string): void {
+  ctx.scrollToHeading(id);
+  if (isPortrait()) isTocOpen.value = false;
+}
+
+// 切换到没有 TOC 的文档时，自动关掉 TOC 抽屉
+watch(
+  () => ctx.toc.value.length,
+  (len) => {
+    if (len === 0) isTocOpen.value = false;
+  },
+);
+</script>
+
+<template>
+  <div
+    class="help-tablet w-full h-full flex min-h-0"
+    :class="{ 'help-tablet--nav-open': isNavOpen, 'help-tablet--toc-open': isTocOpen }"
+  >
+    <!-- 竖屏 overlay 用的遮罩 -->
+    <div
+      v-if="isNavOpen"
+      class="ht-scrim ht-scrim--nav"
+      aria-hidden="true"
+      @click="toggleNav"
+    />
+    <div
+      v-if="isTocOpen"
+      class="ht-scrim ht-scrim--toc"
+      aria-hidden="true"
+      @click="toggleToc"
+    />
+
+    <!-- 左：文档导航 -->
+    <aside class="ht-nav">
+      <header class="ht-nav-head">
+        <div class="ht-nav-icon"><i class="pi pi-book" aria-hidden="true" /></div>
+        <div>
+          <h2 class="ht-nav-title">帮助中心</h2>
+          <p class="ht-nav-sub">Documentation</p>
+        </div>
+      </header>
+      <nav class="ht-nav-list">
+        <HelpTabletNavList @select-doc="selectDocument" />
+      </nav>
+    </aside>
+
+    <!-- 中：正文 -->
+    <main class="ht-main">
+      <!-- 顶部工具栏：竖屏显示「文档 / 目录」切换按钮 + 面包屑；横屏隐藏 -->
+      <div class="ht-toolbar">
+        <button
+          type="button"
+          class="ht-toolbar-btn"
+          :class="{ 'ht-toolbar-btn--active': isNavOpen }"
+          :aria-pressed="isNavOpen"
+          @click="toggleNav"
+        >
+          <i class="pi pi-bars" aria-hidden="true" />
+          <span>文档</span>
+        </button>
+        <div v-if="ctx.currentDoc.value" class="ht-breadcrumb">
+          <span>{{ ctx.currentDoc.value.category }}</span>
+          <i class="pi pi-angle-right" aria-hidden="true" />
+          <span class="ht-breadcrumb-title">{{ ctx.currentDoc.value.title }}</span>
+        </div>
+        <button
+          v-if="hasToc"
+          type="button"
+          class="ht-toolbar-btn"
+          :class="{ 'ht-toolbar-btn--active': isTocOpen }"
+          :aria-pressed="isTocOpen"
+          @click="toggleToc"
+        >
+          <i class="pi pi-list" aria-hidden="true" />
+          <span>目录</span>
+        </button>
+      </div>
+
+      <!-- Loading / error（抽出到 HelpTabletState，把两条分支折叠为单个 state 驱动） -->
+      <HelpTabletState
+        v-if="helpState"
+        :state="helpState"
+        :error="ctx.error.value"
+        @retry="ctx.loadDocumentIndex"
+      />
+
+      <div v-else class="ht-content-scroll help-content-scroll">
+        <div class="ht-content-inner">
+          <header v-if="ctx.currentDoc.value" class="ht-doc-head">
+            <div class="ht-doc-crumb">
+              <span>{{ ctx.currentDoc.value.category }}</span>
+              <i class="pi pi-angle-right" aria-hidden="true" />
+              <span>{{ ctx.currentDoc.value.title }}</span>
+            </div>
+            <h1 class="ht-doc-title">{{ ctx.currentDoc.value.title }}</h1>
+            <p v-if="ctx.currentDoc.value.description" class="ht-doc-desc">
+              {{ ctx.currentDoc.value.description }}
+            </p>
+          </header>
+          <article
+            class="doc-content"
+            v-html="ctx.content.value"
+            @click="ctx.handleContentClick"
+          />
+        </div>
+      </div>
+    </main>
+
+    <!-- 右：目录（TOC） -->
+    <aside v-if="hasToc" class="ht-toc">
+      <header class="ht-toc-head">
+        <i class="pi pi-list" aria-hidden="true" />
+        <span>目录</span>
+      </header>
+      <nav class="ht-toc-list">
+        <HelpTabletTocList @select="selectHeading" />
+      </nav>
+    </aside>
+  </div>
+</template>
+
+<style scoped>
+.help-tablet {
+  position: relative;
+  overflow: hidden;
+  font-family: 'Noto Sans SC', 'PingFang SC', -apple-system, sans-serif;
+}
+
+/* ───────────── 通用遮罩（仅竖屏 overlay 时显示） ───────────── */
+.ht-scrim {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(1px);
+  -webkit-backdrop-filter: blur(1px);
+  z-index: 15;
+}
+
+/* ───────────── 左侧导航 ───────────── */
+.ht-nav {
+  width: 260px;
+  flex-shrink: 0;
+  height: 100%;
+  border-right: 1px solid var(--white-opacity-8);
+  background: rgba(12, 14, 18, 0.65); /* token: night-500 @ 65% */
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  transition:
+    width 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-right-color 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 横屏下 nav 始终常驻；竖屏再由下方 media query 接管开合逻辑 */
+
+.ht-nav-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 18px 14px;
+  border-bottom: 1px solid var(--white-opacity-6);
+  flex-shrink: 0;
+}
+
+.ht-nav-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--tsukuyomi-opacity-20);
+  color: var(--tsukuyomi-300); /* token: tsukuyomi-300 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.ht-nav-title {
+  font-family: 'Noto Serif JP', 'Songti SC', serif;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--moon-50-opacity-100);
+  margin: 0;
+}
+
+.ht-nav-sub {
+  font-size: 10px;
+  color: var(--moon-50-opacity-55);
+  margin: 2px 0 0;
+  letter-spacing: 0.08em;
+}
+
+.ht-nav-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 12px 18px;
+}
+
+/* 导航分组/条目（.ht-nav-group … .ht-nav-item--active）的样式由 HelpTabletNavList 自带 scoped 样式负责 */
+
+/* ───────────── 中间主区 ───────────── */
+.ht-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ht-toolbar {
+  display: none; /* 横屏隐藏；竖屏 media query 里 revive */
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--white-opacity-6);
+  flex-shrink: 0;
+  background: rgba(10, 12, 15, 0.4); /* token: night-500 @ 40% */
+}
+
+.ht-toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: var(--white-opacity-4);
+  border: 1px solid var(--white-opacity-8);
+  border-radius: 8px;
+  color: var(--moon-50-opacity-85);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 140ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.ht-toolbar-btn:hover {
+  background: var(--white-opacity-8);
+  color: var(--moon-50-opacity-100);
+}
+
+.ht-toolbar-btn--active {
+  background: var(--tsukuyomi-opacity-18);
+  border-color: var(--tsukuyomi-opacity-32); /* token: tsukuyomi-500 @ 32% */
+  color: var(--tsukuyomi-300); /* token: tsukuyomi-300 */
+}
+
+.ht-toolbar-btn i {
+  font-size: 11px;
+}
+
+.ht-breadcrumb {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--moon-50-opacity-55);
+  overflow: hidden;
+}
+
+.ht-breadcrumb i {
+  font-size: 9px;
+  opacity: 0.6;
+}
+
+.ht-breadcrumb-title {
+  color: var(--moon-50-opacity-90);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* loading/error 状态块（.ht-state … .ht-state-retry）的样式由 HelpTabletState 自带 scoped 样式负责 */
+
+.ht-content-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.ht-content-inner {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 32px 36px 40px;
+}
+
+.ht-doc-head {
+  margin-bottom: 28px;
+}
+
+.ht-doc-crumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--tsukuyomi-300-opacity-90); /* token: tsukuyomi-300 @ 90% */
+  margin-bottom: 10px;
+}
+
+.ht-doc-crumb i {
+  font-size: 9px;
+  opacity: 0.6;
+}
+
+.ht-doc-title {
+  font-family: 'Noto Serif JP', 'Songti SC', serif;
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--moon-50-opacity-100);
+  letter-spacing: -0.01em;
+  margin: 0 0 10px;
+  line-height: 1.2;
+}
+
+.ht-doc-desc {
+  font-size: 14px;
+  color: var(--moon-50-opacity-70);
+  line-height: 1.65;
+  margin: 0;
+}
+
+/* ───────────── 右侧 TOC ───────────── */
+.ht-toc {
+  width: 240px;
+  flex-shrink: 0;
+  height: 100%;
+  border-left: 1px solid var(--white-opacity-8);
+  background: var(--shell-opacity-45); /* token: night-500 @ 45% */
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  transition:
+    width 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-left-color 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* 横屏下 toc 始终常驻；竖屏再由下方 media query 接管开合逻辑 */
+
+.ht-toc-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 18px 14px;
+  border-bottom: 1px solid var(--white-opacity-6);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--moon-50-opacity-50);
+  flex-shrink: 0;
+}
+
+.ht-toc-head i {
+  color: var(--tsukuyomi-300); /* token: tsukuyomi-300 */
+  font-size: 12px;
+}
+
+.ht-toc-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+/* 目录条目（.ht-toc-item … .ht-toc-item--l4）的样式由 HelpTabletTocList 自带 scoped 样式负责 */
+
+/* ───────────── 竖屏：nav / toc 变成 overlay 抽屉 ───────────── */
+@media (orientation: portrait) {
+  .ht-scrim {
+    display: block;
+  }
+
+  /* 顶部工具栏仅在竖屏显示 */
+  .ht-toolbar {
+    display: flex;
+  }
+
+  /* nav：从左侧滑入 */
+  .ht-nav {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 300px;
+    max-width: 84%;
+    z-index: 20;
+    background: var(--shell-opacity-96); /* token: night-500 @ 96% */
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+  }
+
+  .help-tablet:not(.help-tablet--nav-open) .ht-nav {
+    width: 300px;
+    border-right-color: var(--white-opacity-8);
+    transform: translateX(-100%);
+  }
+
+  .help-tablet:not(.help-tablet--nav-open) .ht-nav > * {
+    opacity: 1;
+    pointer-events: none;
+  }
+
+  /* toc：从右侧滑入 */
+  .ht-toc {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 280px;
+    max-width: 80%;
+    z-index: 20;
+    background: var(--shell-opacity-96); /* token: night-500 @ 96% */
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: -12px 0 36px rgba(0, 0, 0, 0.55);
+  }
+
+  .help-tablet:not(.help-tablet--toc-open) .ht-toc {
+    width: 280px;
+    border-left-color: var(--white-opacity-8);
+    transform: translateX(100%);
+  }
+
+  .help-tablet:not(.help-tablet--toc-open) .ht-toc > * {
+    opacity: 1;
+    pointer-events: none;
+  }
+
+  .ht-content-inner {
+    padding: 24px 24px 36px;
+  }
+
+  .ht-doc-title {
+    font-size: 24px;
+  }
+}
+
+/* 文档正文样式抽到 ./doc-content.css，见下方 `<style scoped src>` */
+</style>
+
+<!-- 文档正文共享样式，scoped src 会重新作用到本组件作用域 -->
+<style scoped src="./doc-content.css"></style>

@@ -1,0 +1,155 @@
+/* 已有组件的外观兼容层，不改变布局和业务状态。 */
+html[data-appearance] {
+  &,
+  body,
+  #q-app,
+  .bg-tsukuyomi-sky,
+  .desktop-shell-canvas {
+    background: var(--ui-bg);
+    color: rgb(var(--ui-ink));
+  }
+
+  .dsk-sysbar,
+  .side-nav,
+  .side-rail,
+  .rp-shell,
+  .rp-rail,
+  .dsk-statusbar {
+    background: var(--ui-panel);
+    border-color: var(--ui-border);
+  }
+  .side-nav-gradient {
+    display: none;
+  }
+  .dsk-chip,
+  .dsk-brand-tagline,
+  .side-rail-item {
+    color: var(--ui-muted);
+  }
+  .side-nav .p-menu-item-link {
+    margin: 3px 8px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    color: var(--ui-muted);
+  }
+  .side-nav .p-menu-item-icon {
+    color: var(--ui-muted);
+  }
+  .side-nav .p-menu-item-link.router-link-active,
+  .side-nav .p-menu-item-link:hover,
+  .side-rail-item.active {
+    background: var(--tsukuyomi-opacity-12);
+    color: var(--ui-accent);
+  }
+  .p-menu-item-content {
+    background: transparent;
+  }
+  .p-dialog,
+  .p-popover,
+  .p-select-overlay,
+  .p-menu {
+    --p-content-background: var(--ui-panel);
+    --p-content-color: rgb(var(--ui-ink));
+    --p-content-border-color: var(--ui-border);
+    color: rgb(var(--ui-ink));
+  }
+  .p-dialog {
+    background: var(--ui-panel);
+    border-color: var(--ui-border);
+  }
+  .p-inputtext,
+  .p-textarea,
+  .p-select {
+    background: var(--ui-card);
+    color: rgb(var(--ui-ink));
+    border-color: var(--ui-border);
+  }
+  .p-inputtext::placeholder,
+  .p-textarea::placeholder {
+    color: var(--ui-muted);
+  }
+  .p-button:not(.p-button-text):not(.p-button-outlined):not(.p-button-secondary):not(
+      .p-button-danger
+    ) {
+    background: var(--ui-button);
+    border-color: var(--ui-button);
+    color: var(--ui-button-text);
+  }
+  :is(button, a, input, textarea, [role='radio']):focus-visible {
+    outline: 2px solid var(--ui-accent);
+    outline-offset: 4px;
+  }
+  .pp-appbar {
+    padding: 20px;
+    border-bottom: 1px solid var(--ui-border);
+  }
+  .pp-appbar-icon {
+    color: var(--ui-accent);
+    background: var(--tsukuyomi-opacity-12);
+  }
+  .stream-panel {
+    background: var(--ui-bg);
+    border-color: var(--ui-border);
+    --stream-label-bg: var(--ui-bg);
+  }
+  .rail-base-btn,
+  .dsk-brand-desc,
+  .dsk-statusbar-brand,
+  .dsk-statusbar-tagline,
+  .dsk-statusbar-copy,
+  .dsk-statusbar-version,
+  .dsk-statusbar-github,
+  .dsk-statusbar-github i {
+    color: var(--ui-muted);
+  }
+  .side-nav .p-menu-item-content:hover,
+  .side-nav .p-menu-item.p-focus > .p-menu-item-content {
+    background: transparent;
+  }
+  .side-nav .p-menu-item-icon {
+    color: var(--ui-accent);
+  }
+  .txt-dropzone {
+    background: var(--tsukuyomi-opacity-6);
+    border-color: var(--ui-border);
+  }
+  .translation-progress .output-text {
+    color: rgb(var(--ui-ink));
+  }
+  .translation-progress .thinking-text,
+  .translation-progress .thinking-preview,
+  .translation-progress .status-model,
+  .translation-progress .action-btn,
+  .translation-progress .auto-scroll-btn {
+    color: var(--ui-muted);
+  }
+}
+
+/* Tailwind 的旧深色 utility 不依赖主题，亮色模式在这里作兼容映射。 */
+html[data-appearance='book'] {
+  [class~='text-moon-50'],
+  [class~='text-moon-100'],
+  [class~='text-moon-200'] {
+    color: rgb(var(--ui-ink));
+  }
+  [class*='bg-night-'] {
+    background-color: var(--ui-panel);
+  }
+  .translation-progress {
+    color: rgb(var(--ui-ink));
+  }
+  .translation-progress .tool-name.success,
+  .translation-progress .completed-banner {
+    color: #28724b;
+  }
+  .translation-progress .tool-name.error {
+    color: #b53838;
+  }
+  .translation-progress .tool-name.warning {
+    color: #916019;
+  }
+  .translation-progress .progress-percent,
+  .translation-progress .auto-scroll-btn.enabled {
+    color: #3a60a3;
+  }
+}
