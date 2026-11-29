@@ -219,10 +219,29 @@ describe('word session — typed steps', () => {
     expect(text(host, '.word-typed-step__guidance')).toBe('Not quite. Try again.');
     expect(answerInput(host).value).toBe('');
 
+    // The right spelling stays on the word: the answer is still shown and the word is heard
+    // once more; nothing moves on by itself.
+    const playsBefore = speech.plays.length;
     typeInto(host, 'apple');
+    await flushPromises();
+    expect(speech.plays.slice(playsBefore)).toEqual([
+      { url: '/speech/en-GB/apple', rate: 1, times: 1 },
+    ]);
+    expect(text(host, '.word-reveal-panel__word')).toBe('app·le');
+    expect(text(host, '.word-reveal-panel__typed s')).toBe('aple');
+    expect(text(host, '.word-typed-step__guidance')).toBe('');
+    expect(answerInput(host).value).toBe('apple');
+    expect(answerInput(host).readOnly).toBe(true);
+    expect(answerInput(host).classList.contains('word-answer-input--correct')).toBe(true);
+    await passTime(5000);
+    expect(text(host, '.word-reveal-panel__word')).toBe('app·le');
+
+    // Enter moves on to the next word, which plays by itself.
+    press(answerInput(host), 'Enter');
     await flushPromises();
     expect(lastPlayed()).toBe('/speech/en-GB/river');
     expect(host.querySelector('.word-reveal-panel')).toBeNull();
+    expect(answerInput(host).value).toBe('');
 
     await passTime(3000);
     expect(postedAttempts()).toEqual([

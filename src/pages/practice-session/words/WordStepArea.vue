@@ -1,10 +1,12 @@
 <script setup lang="ts">
 /**
- * The body of a running word session: inline notices, the smart round, the previous word when
- * asked for, audio trouble, and the current typed or choice step. When a control that had the
- * focus goes away (tap to enable sound, retry, skip, undo), the step takes the focus back.
+ * The body of a running word session: inline notices, the smart round, audio trouble, and the
+ * current typed or choice step. A look back at the previous word replaces the step: only that
+ * word is shown and played (it is read out when the look back opens), and the step comes back,
+ * with its word read again, when the look back closes. When a control that had the focus goes
+ * away (tap to enable sound, retry, skip, undo), the step takes the focus back.
  */
-import { computed, nextTick, useTemplateRef } from 'vue';
+import { computed, nextTick, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { DictionaryAccent } from 'src/models/learning';
 import type { WordSessionMode } from 'src/models/practice';
@@ -51,6 +53,21 @@ const roundLabel = computed(() => (round.value ? t('practice.session.round', rou
 const shownPrevious = computed(() => (props.previousOpen ? previous.value : undefined));
 const canSkip = computed(() => step.value?.current.phase === 'answering');
 
+/** Step the look back was opened on: closing it on that step reads the step's word again. */
+let lookedBackOn = -1;
+watch(
+  shownPrevious,
+  (entry) => {
+    if (entry) {
+      lookedBackOn = core.stepSerial.value;
+      audio.playWord(entry.word, accent.value);
+    } else if (lookedBackOn === core.stepSerial.value) {
+      audio.resume();
+    }
+  },
+  { flush: 'sync' },
+);
+
 function playPrevious(accent: DictionaryAccent): void {
   if (previous.value) audio.playWord(previous.value.word, accent);
 }
@@ -88,7 +105,7 @@ function playWord(accent: DictionaryAccent): void {
       @play="playPrevious"
       @play-example="playPreviousExample"
     />
-    <div v-if="step" ref="stage" class="word-step-area__stage">
+    <div v-if="step && !shownPrevious" ref="stage" class="word-step-area__stage">
       <WordAudioNotice
         :status="audio.status.value"
         :error-code="audio.errorCode.value"

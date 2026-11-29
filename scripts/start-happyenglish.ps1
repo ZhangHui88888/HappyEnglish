@@ -116,25 +116,24 @@ if (-not (Test-TcpPort -Port 5433)) {
 $frontendReady = Test-FrontendReady
 $apiReady = Test-ApiReady
 
-if (-not ($frontendReady -and $apiReady)) {
-  $runScript = if (-not $frontendReady -and -not $apiReady) {
-    'dev'
-  } elseif (-not $frontendReady) {
-    'dev:ui'
-  } else {
-    'dev:api'
-  }
+if ($frontendReady -xor $apiReady) {
+  # 生产服务由同一个进程提供前端和 API；只有一个在运行，说明有别的服务（多半是开发服务）占着端口。
+  Exit-WithError '前端（9000）与书库 API（8791）只有一个在运行，端口可能被没关干净的开发服务占用。请关闭对应终端后重试。'
+}
 
+if (-not ($frontendReady -and $apiReady)) {
+  # 日常使用跑生产构建，不再启动 Vite 开发服务器（冷启动要一两分钟、切页现场编译）。
+  # 前端产物过期时 `bun run start` 会先构建（约半分钟）再启动。
   $escapedRoot = $projectRoot.Replace("'", "''")
-  $command = "Set-Location -LiteralPath '$escapedRoot'; bun run $runScript"
+  $command = "Set-Location -LiteralPath '$escapedRoot'; bun run start"
   Start-Process `
     -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" `
     -ArgumentList @('-NoLogo', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-NoExit', '-Command', $command) `
     -WorkingDirectory $projectRoot
 }
 
-Write-Host '正在等待 HappyEnglish 前后端就绪...'
-$deadline = (Get-Date).AddSeconds(180)
+Write-Host '正在等待 HappyEnglish 就绪（源码有改动时会先重新构建前端）...'
+$deadline = (Get-Date).AddSeconds(300)
 do {
   $frontendReady = Test-FrontendReady
   $apiReady = Test-ApiReady

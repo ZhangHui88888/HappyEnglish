@@ -161,6 +161,6 @@
 
 | 方法与路径                                        | 练习中的用途                                                                                  |
 | ------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| GET `/api/dictionary/pronunciation?word=&accent=` | 单个英文词的发音（`practiceSpeechUrl` 对单词走这里，短语和句子走 `/api/practice/speech`）     |
+| GET `/api/dictionary/pronunciation?word=&accent=` | 单个英文词的发音：有道词典发音优先，取不到时 Kokoro 合成兜底（`practiceSpeechUrl` 对单词走这里并带 `v=2`，短语和句子走 `/api/practice/speech`）     |
 | GET `/api/dictionary/lookup?word=`                | 精听正文点词查词卡                                                                            |
 | GET `/api/tts/health`                             | 进入有声模式时检查一次 Kokoro；不可用时显示横幅，建议改用默写或看词选义                       |

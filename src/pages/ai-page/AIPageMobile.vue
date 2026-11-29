@@ -112,10 +112,7 @@ const badgeText = (model: { enabled: boolean }) => (model.enabled ? '已启用' 
             @click="ctx.openTaskRoutingPicker(row.task)"
           >
             <span class="ma-routing-label">{{ row.label }}</span>
-            <span
-              class="ma-routing-value"
-              :class="{ 'ma-routing-value--unset': !row.modelId }"
-            >
+            <span class="ma-routing-value" :class="{ 'ma-routing-value--unset': !row.modelId }">
               <i class="pi pi-sparkles" aria-hidden="true" /> {{ row.value }}
             </span>
             <i class="pi pi-chevron-right ma-routing-chev" aria-hidden="true" />
@@ -131,7 +128,11 @@ const badgeText = (model: { enabled: boolean }) => (model.enabled ? '已启用' 
 
 <style scoped>
 .mobile-ai {
-  font-family: 'Noto Sans SC', 'PingFang SC', -apple-system, sans-serif;
+  font-family:
+    'Noto Sans SC',
+    'PingFang SC',
+    -apple-system,
+    sans-serif;
 }
 
 .ma-largetitle {
@@ -174,6 +175,38 @@ const badgeText = (model: { enabled: boolean }) => (model.enabled ? '已启用' 
 
 .ma-byok i {
   font-size: 13px;
+}
+
+/* 加载中 / 空状态：居中的图标、说明和主操作 */
+.ma-state {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px 32px 48px;
+  font-size: 13px;
+  color: var(--moon-50-opacity-70);
+  text-align: center;
+}
+
+.ma-state-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  font-size: 22px;
+  color: var(--tsukuyomi-300);
+  background: var(--tsukuyomi-opacity-12);
+}
+
+.ma-state-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--moon-50-opacity-100);
 }
 
 .ma-scroll {
@@ -424,5 +457,4 @@ const badgeText = (model: { enabled: boolean }) => (model.enabled ? '已启用' 
   font-size: 10px;
   flex-shrink: 0;
 }
-
 </style>

@@ -29,12 +29,14 @@ const { dispatch: onTabClick } = useMainNavDispatch();
     <button
       v-for="tab in tabs"
       :key="tab.id"
+      type="button"
       class="tab"
       :class="{ active: activeTab === tab.id }"
+      :aria-current="activeTab === tab.id ? 'page' : undefined"
       @click="onTabClick(tab.id)"
     >
-      <i :class="['pi', tab.icon]" />
-      <span>{{ tab.label }}</span>
+      <span class="tab-icon" aria-hidden="true"><i :class="['pi', tab.icon]" /></span>
+      <span class="tab-label">{{ tab.label }}</span>
     </button>
   </nav>
 </template>
@@ -43,7 +45,7 @@ const { dispatch: onTabClick } = useMainNavDispatch();
 .mobile-tabbar {
   display: flex;
   align-items: stretch;
-  padding: 8px 6px calc(env(safe-area-inset-bottom, 0px) + 18px);
+  padding: 6px 4px calc(env(safe-area-inset-bottom, 0px) + 6px);
   background: rgba(10, 12, 15, 0.88);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -55,44 +57,75 @@ const { dispatch: onTabClick } = useMainNavDispatch();
 
 .tab {
   flex: 1;
+  min-width: 0;
+  min-height: 48px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 6px 4px;
+  gap: 2px;
+  padding: 2px;
   background: transparent;
   border: none;
   cursor: pointer;
-  border-radius: 10px;
   font-family:
     'Noto Sans SC',
     'PingFang SC',
     -apple-system,
     sans-serif;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 500;
+  line-height: 1.2;
   color: rgba(138, 147, 160, 0.95);
+  -webkit-tap-highlight-color: transparent;
   transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.tab i {
-  font-size: 20px;
+/* 图标外的胶囊：激活项的主要标识，比单纯变色更容易一眼看出当前位置 */
+.tab-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 26px;
+  border-radius: 999px;
   transition:
-    color 150ms cubic-bezier(0.4, 0, 0.2, 1),
-    text-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    background-color 180ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 120ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.tab:active {
-  background: rgba(255, 255, 255, 0.04);
+.tab-icon i {
+  font-size: 18px;
+}
+
+.tab-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab:active .tab-icon {
+  background: rgb(var(--ui-accent-rgb, 157 187 216) / 10%);
+  transform: scale(0.94);
 }
 
 .tab.active {
   color: #e9edf5;
+  font-weight: 600;
+}
+
+.tab.active .tab-icon {
+  background: rgb(var(--ui-accent-rgb, 157 187 216) / 18%);
 }
 
 .tab.active i {
   color: #a3b7cf;
-  text-shadow: 0 0 12px rgba(109, 136, 168, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab,
+  .tab-icon {
+    transition: none;
+  }
 }
 </style>

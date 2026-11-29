@@ -483,7 +483,7 @@ describe('dated queries', () => {
 describe('audio URLs', () => {
   it('uses the dictionary pronunciation endpoint for a single word', () => {
     expect(practiceSpeechUrl('apple', 'en-GB')).toBe(
-      '/api/dictionary/pronunciation?word=apple&accent=en-GB',
+      '/api/dictionary/pronunciation?word=apple&accent=en-GB&v=2',
     );
     expect(practiceSpeechUrl('well-known', 'en-US')).toBe(
       LearningApi.dictionaryPronunciationUrl('well-known', 'en-US'),
@@ -506,7 +506,7 @@ describe('audio URLs', () => {
     expect(practiceSpeechUrl('  apple ', 'en-GB')).toBe(practiceSpeechUrl('apple', 'en-GB'));
     expect(practiceSpeechUrl('give \n  up', 'en-GB')).toBe(practiceSpeechUrl('give up', 'en-GB'));
     expect(practiceSpeechUrl('don’t', 'en-GB')).toBe(
-      "/api/dictionary/pronunciation?word=don't&accent=en-GB",
+      "/api/dictionary/pronunciation?word=don't&accent=en-GB&v=2",
     );
   });
 

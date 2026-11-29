@@ -1,6 +1,9 @@
 <script setup lang="ts">
-/** A read-only look at the word answered before the current one (SPEC 6.9 "previous word"). */
-import { computed, useId } from 'vue';
+/**
+ * A read-only look at the word answered before the current one (SPEC 6.9 "previous word"). It
+ * replaces the current step while it is open, so its close button takes the focus.
+ */
+import { computed, onMounted, useId, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from 'primevue/button';
 import type { DictionaryAccent } from 'src/models/learning';
@@ -17,6 +20,13 @@ const emit = defineEmits<{ close: []; play: [accent: DictionaryAccent]; playExam
 
 const { t } = useI18n();
 const titleId = useId();
+const panel = useTemplateRef<HTMLElement>('panel');
+
+onMounted(() => {
+  panel.value
+    ?.querySelector<HTMLElement>('.word-previous-panel__close')
+    ?.focus({ preventScroll: true });
+});
 
 const verdict = computed(() =>
   t(props.entry.isCorrect ? 'practice.common.labels.correct' : 'practice.common.labels.wrong'),
@@ -25,7 +35,7 @@ const wrongAnswer = computed(() => (props.entry.isCorrect ? '' : props.entry.ans
 </script>
 
 <template>
-  <section class="word-previous-panel" :aria-labelledby="titleId">
+  <section ref="panel" class="word-previous-panel" :aria-labelledby="titleId">
     <header class="word-previous-panel__header">
       <h2 :id="titleId" class="word-previous-panel__title">
         {{ t('practice.session.actions.previous') }}
@@ -37,6 +47,7 @@ const wrongAnswer = computed(() => (props.entry.isCorrect ? '' : props.entry.ans
         {{ verdict }}
       </span>
       <Button
+        class="word-previous-panel__close"
         icon="pi pi-times"
         text
         rounded

@@ -3,7 +3,7 @@ import { audioFileResponse } from './audio-storage';
 import { getAudiobookManifest, prepareAudiobookChapter } from './audiobook-service';
 import { getPool } from './database';
 import { lookupDictionaryEntry } from './dictionary-service';
-import { getPronunciationAudioPath } from './dictionary-pronunciation-service';
+import { getPronunciationAudio } from './dictionary-pronunciation-service';
 import {
   getLearningChapter,
   prepareLearningChapter,
@@ -42,7 +42,12 @@ async function handleDictionary(request: Request, url: URL): Promise<Response | 
     if (accent !== 'en-GB' && accent !== 'en-US') {
       return json({ error: 'accent 必须是 en-GB 或 en-US' }, 400);
     }
-    return audioFileResponse(request, await getPronunciationAudioPath(word, accent));
+    const audio = await getPronunciationAudio(word, accent);
+    return audioFileResponse(
+      request,
+      audio.path,
+      audio.temporary ? { cacheControl: 'no-store' } : {},
+    );
   }
   const audioMatch = url.pathname.match(
     /^\/api\/dictionary\/entries\/(\d+)\/audio\/(en-GB|en-US)$/,

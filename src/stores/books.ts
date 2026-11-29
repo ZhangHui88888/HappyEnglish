@@ -138,6 +138,9 @@ async function preserveChapterContentsOnVolumesUpdate(
   return mergePreservedChapterContents(updatedVolumes, chaptersById, contentMap);
 }
 
+/** 进行中的 loadBooks；完成后清空。 */
+let loadBooksPromise: Promise<void> | undefined;
+
 export const useBooksStore = defineStore('books', {
   state: () => ({
     books: [] as Novel[],
@@ -167,13 +170,18 @@ export const useBooksStore = defineStore('books', {
         return; // 已加载，跳过
       }
 
-      this.isLoading = true;
-      try {
-        this.books = await BookService.getAllBooks();
-        this.isLoaded = true;
-      } finally {
-        this.isLoading = false;
-      }
+      // 启动时 App、GlobalConfig、首页会同时调用；共用同一次加载，避免重复拉取整份书库。
+      loadBooksPromise ??= (async () => {
+        this.isLoading = true;
+        try {
+          this.books = await BookService.getAllBooks();
+          this.isLoaded = true;
+        } finally {
+          this.isLoading = false;
+          loadBooksPromise = undefined;
+        }
+      })();
+      return loadBooksPromise;
     },
 
     /**

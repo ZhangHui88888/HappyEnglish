@@ -44,8 +44,15 @@ const items = computed<IconButtonItem[]>(() => [
     label: t(
       props.answering ? 'practice.session.actions.dontKnow' : 'practice.common.actions.next',
     ),
+    // The step is hidden while the previous word is shown: its actions are off.
+    disabled: props.previousOpen,
   },
-  { id: 'known', icon: 'pi pi-check-circle', label: t('practice.common.wordCard.markKnown') },
+  {
+    id: 'known',
+    icon: 'pi pi-check-circle',
+    label: t('practice.common.wordCard.markKnown'),
+    disabled: props.previousOpen,
+  },
   {
     id: 'favorite',
     icon: props.favorite ? 'pi pi-star-fill' : 'pi pi-star',
@@ -53,6 +60,7 @@ const items = computed<IconButtonItem[]>(() => [
       props.favorite ? 'practice.common.wordCard.saved' : 'practice.common.wordCard.saveWord',
     ),
     pressed: props.favorite,
+    disabled: props.previousOpen,
   },
   {
     id: 'example',

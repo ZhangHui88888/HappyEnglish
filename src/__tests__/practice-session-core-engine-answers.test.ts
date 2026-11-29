@@ -120,10 +120,26 @@ describe('typed steps', () => {
     expect(retry.attempts).toEqual([]);
     expect(submitCorrection(retry.engine, '   ').event).toBe('ignored');
 
-    const corrected = submitCorrection(retry.engine, 'APPLE', 3_000);
-    expect(corrected.event).toBe('moved');
+    const corrected = submitCorrection(retry.engine, 'APPLE');
+    expect(corrected.event).toBe('updated');
     expect(corrected.attempts).toEqual([]);
-    expect(corrected.engine.current?.item.wordKey).toBe('river');
+    expect(corrected.engine.current).toMatchObject({
+      phase: 'corrected',
+      answer: 'aple pie',
+      item: { wordKey: 'apple' },
+    });
+  });
+
+  it('stays on a corrected word until advance; typing more does nothing', () => {
+    const wrong = submitTyped(engineFor('dictation'), 'aple');
+    const corrected = submitCorrection(wrong.engine, 'apple').engine;
+    expect(submitCorrection(corrected, 'apple').event).toBe('ignored');
+    expect(submitTyped(corrected, 'apple').event).toBe('ignored');
+
+    const next = advance(corrected);
+    expect(next.event).toBe('moved');
+    expect(next.attempts).toEqual([]);
+    expect(next.engine.current).toMatchObject({ phase: 'answering', item: { wordKey: 'river' } });
   });
 
   it('leaves the correction with advance (the skip action)', () => {

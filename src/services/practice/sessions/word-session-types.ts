@@ -56,8 +56,10 @@ export interface WordStepItem {
  * - `correcting`: a wrong typed answer under forced correction; the correct spelling must be
  *   typed (`submitCorrection`) or the correction left (`advance`). Whether the answer stays
  *   visible or hides after 2 s is UI timing (`keepAnswerVisible`).
+ * - `corrected`: the correction was typed right; the UI keeps the answer shown, plays the word
+ *   once more and waits for Enter / a click (`advance`).
  */
-export type WordStepPhase = 'answering' | 'correct' | 'wrong' | 'correcting';
+export type WordStepPhase = 'answering' | 'correct' | 'wrong' | 'correcting' | 'corrected';
 
 export interface CurrentStep {
   item: WordStepItem;
@@ -115,7 +117,8 @@ export interface WordSessionEngine {
  * - `correct` / `wrong`: an answer was judged (play the matching sound).
  * - `retry`: a wrong correction try; clear the input.
  * - `moved`: the session moved to the next step, or completed (`isSessionComplete`).
- * - `updated`: something changed without moving (a word of the list was marked known).
+ * - `updated`: something changed without moving (a word of the list was marked known, a
+ *   correction was typed right).
  */
 export type WordSessionEvent = 'ignored' | 'correct' | 'wrong' | 'retry' | 'moved' | 'updated';
 

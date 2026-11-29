@@ -533,4 +533,69 @@ describe('word session — word list and actions', () => {
     expect(text(host, '.word-previous-panel .word-reveal-panel__word')).toBe('app·le');
     expect(text(host, '.word-previous-panel__verdict')).toBe('Correct');
   });
+
+  it('the look back shows and plays only the previous word, then gives the step back', async () => {
+    const { host } = mountSession(makeWordSessionState(3));
+    await flushPromises();
+    typeInto(host, 'apple');
+    await passTime(800);
+    expect(speech.plays).toEqual(['/speech/en-GB/apple', '/speech/en-GB/river']);
+    typeInto(host, 'ri');
+
+    // Opening it reads the previous word out and hides the current step.
+    press('ArrowUp');
+    await flushPromises();
+    expect(speech.plays.at(-1)).toBe('/speech/en-GB/apple');
+    expect(host.querySelector('.word-step-area__stage')).toBeNull();
+    expect(host.querySelector('input.word-answer-input')).toBeNull();
+    expect(document.activeElement?.classList.contains('word-previous-panel__close')).toBe(true);
+    expect(byLabel(host, 'Previous word')?.getAttribute('aria-pressed')).toBe('true');
+    expect(byLabel(host, 'I don’t know')?.disabled).toBe(true);
+    expect(byLabel(host, 'Mark as known')?.disabled).toBe(true);
+    expect(byLabel(host, 'Save word')?.disabled).toBe(true);
+
+    // The replay key and both accents play the previous word; step keys do nothing.
+    const before = speech.plays.length;
+    document.body.focus();
+    (document.activeElement as HTMLElement | null)?.blur();
+    press('Tab');
+    byLabel(host, 'Play the American pronunciation')?.click();
+    press('ArrowDown');
+    press('ArrowRight', { ctrlKey: true });
+    await flushPromises();
+    expect(speech.plays.slice(before)).toEqual(['/speech/en-GB/apple', '/speech/en-US/apple']);
+    expect(text(host, '.word-previous-panel .word-reveal-panel__word')).toBe('app·le');
+    expect(PracticeApi.setMastery).not.toHaveBeenCalled();
+
+    // Nothing moves on while it is open; Enter closes it and the step's word is read again.
+    await passTime(10_000);
+    expect(host.querySelector('.word-previous-panel')).not.toBeNull();
+    press('Enter');
+    await flushPromises();
+    expect(host.querySelector('.word-previous-panel')).toBeNull();
+    expect(speech.plays.at(-1)).toBe('/speech/en-GB/river');
+    const input = host.querySelector<HTMLInputElement>('input.word-answer-input');
+    expect(input?.value).toBe('ri');
+    expect(document.activeElement).toBe(input);
+
+    await passTime(3000);
+    expect(
+      vi.mocked(PracticeApi.postAttempts).mock.calls.flatMap(([, batch]) => batch.attempts),
+    ).toEqual([expect.objectContaining({ wordKey: 'apple', isCorrect: true })]);
+  });
+
+  it('ArrowUp does nothing before the first answer', async () => {
+    const { host } = mountSession(makeWordSessionState(3));
+    await flushPromises();
+    press('ArrowUp');
+    await flushPromises();
+    expect(host.querySelector('.word-previous-panel')).toBeNull();
+    expect(host.querySelector('input.word-answer-input')).not.toBeNull();
+    expect(speech.plays).toEqual(['/speech/en-GB/apple']);
+
+    // The keys of the step still work.
+    typeInto(host, 'apple');
+    await passTime(800);
+    expect(speech.plays.at(-1)).toBe('/speech/en-GB/river');
+  });
 });

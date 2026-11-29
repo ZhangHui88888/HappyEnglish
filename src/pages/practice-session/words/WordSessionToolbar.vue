@@ -1,11 +1,13 @@
 <script setup lang="ts">
 /**
  * The session toolbar (top right of the shell): mode switcher, chapter switcher (chapter
- * sessions), word list, practice settings and the immersive toggle.
+ * sessions), word list, practice settings and the immersive toggle. Phones leave the toggle
+ * out: their app shell already gives the whole screen to a session, and the title needs the room.
  */
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { WordSessionMode } from 'src/models/practice';
+import { useUiStore } from 'src/stores/ui';
 import WordChapterMenu from './WordChapterMenu.vue';
 import WordIconButtons, { type IconButtonItem } from './WordIconButtons.vue';
 import WordModeMenu from './WordModeMenu.vue';
@@ -28,16 +30,20 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const ui = useUiStore();
 
-const buttons = computed<IconButtonItem[]>(() => [
-  {
-    id: 'list',
-    icon: 'pi pi-list',
-    label: t('practice.session.toolbar.wordList'),
-    pressed: props.listOpen,
-  },
-  { id: 'settings', icon: 'pi pi-cog', label: t('practice.session.toolbar.settings') },
-  {
+const buttons = computed<IconButtonItem[]>(() => {
+  const items: IconButtonItem[] = [
+    {
+      id: 'list',
+      icon: 'pi pi-list',
+      label: t('practice.session.toolbar.wordList'),
+      pressed: props.listOpen,
+    },
+    { id: 'settings', icon: 'pi pi-cog', label: t('practice.session.toolbar.settings') },
+  ];
+  if (ui.deviceType === 'phone') return items;
+  items.push({
     id: 'immersive',
     icon: props.immersive ? 'pi pi-window-minimize' : 'pi pi-window-maximize',
     label: t(
@@ -46,8 +52,9 @@ const buttons = computed<IconButtonItem[]>(() => [
         : 'practice.session.toolbar.immersive',
     ),
     pressed: props.immersive,
-  },
-]);
+  });
+  return items;
+});
 
 function press(id: string): void {
   if (id === 'list') emit('list');

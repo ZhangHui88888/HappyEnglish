@@ -31,6 +31,7 @@ import type {
   WordSessionState,
 } from 'src/models/practice';
 import { apiRequest, apiUrl, toQuery } from 'src/services/api-client';
+import { LearningApi } from 'src/services/learning-api';
 import { isSingleSpeechWord } from 'src/shared/practice-words';
 import { toLocalDate } from 'src/utils/practice-dates';
 
@@ -138,6 +139,6 @@ export const PracticeApi = {
 export function practiceSpeechUrl(text: string, accent: DictionaryAccent): string {
   const spoken = text.replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim();
   return isSingleSpeechWord(spoken)
-    ? apiUrl(`/dictionary/pronunciation${toQuery({ word: spoken, accent })}`)
+    ? LearningApi.dictionaryPronunciationUrl(spoken, accent)
     : apiUrl(`/practice/speech${toQuery({ text: spoken, accent, v: 1 })}`);
 }

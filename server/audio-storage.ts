@@ -82,10 +82,17 @@ export function parseByteRange(
   return { start, end };
 }
 
+const IMMUTABLE_AUDIO_CACHE = 'private, max-age=31536000, immutable';
+
+/** 音频类型按扩展名：`.wav` 是 `audio/wav`，其余按 mp3。 */
+const audioMimeType = (relativePath: string): string =>
+  relativePath.toLowerCase().endsWith('.wav') ? 'audio/wav' : 'audio/mpeg';
+
+/** `cacheControl` 默认一年不变；内容之后会换成更好版本的音频（临时兜底）传 `no-store`。 */
 export async function audioFileResponse(
   request: Request,
   relativePath: string,
-  mimeType = 'audio/mpeg',
+  { mimeType = audioMimeType(relativePath), cacheControl = IMMUTABLE_AUDIO_CACHE } = {},
 ): Promise<Response> {
   const file = Bun.file(resolveAudioPath(relativePath));
   // 空文件不是可用的音频：不能带一年的 immutable 缓存头发出去。
@@ -96,7 +103,7 @@ export async function audioFileResponse(
   const commonHeaders = {
     'accept-ranges': 'bytes',
     'content-type': mimeType,
-    'cache-control': 'private, max-age=31536000, immutable',
+    'cache-control': cacheControl,
     ...audioValidatorHeaders(file.size, file.lastModified),
   };
   if (!range) {

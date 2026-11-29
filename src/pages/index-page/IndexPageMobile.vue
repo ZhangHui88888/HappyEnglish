@@ -6,10 +6,13 @@ import { computed } from 'vue';
 import Button from 'primevue/button';
 import ProgressSpinner from 'primevue/progressspinner';
 import Skeleton from 'primevue/skeleton';
+import { useRouter } from 'vue-router';
+import PracticeReviewCard from 'src/components/practice/PracticeReviewCard.vue';
 import { injectIndexPage } from 'src/composables/index-page/useIndexPage';
-import { APP_NAME } from 'src/constants/app';
 
 const ctx = injectIndexPage();
+const router = useRouter();
+const openPractice = () => void router.push('/practice');
 
 // 列表状态显隐：吸收模板内的 && / || / 比较
 const hasRecent = computed(() => ctx.recentBooks.value.length > 0);
@@ -24,16 +27,7 @@ const greetingSub = computed(() =>
 
 <template>
   <div class="mobile-home w-full h-full overflow-y-auto">
-    <!-- 顶部品牌条 -->
-    <div class="mh-brandbar">
-      <img :src="ctx.logoPath" :alt="APP_NAME.full" class="mh-brandbar-logo" />
-      <div class="mh-brandbar-text">
-        <div class="mh-eyebrow">{{ APP_NAME.en }} {{ APP_NAME.zh }}</div>
-        <div class="mh-wordmark">{{ APP_NAME.description.en }}</div>
-      </div>
-    </div>
-
-    <!-- 问候语 -->
+    <!-- 问候语（品牌标识已在顶栏，这里不再重复） -->
     <section class="mh-greeting">
       <h1 class="mh-greeting-title">
         <span class="mh-greeting-name">{{ t('workbench.welcome') }}</span>
@@ -82,34 +76,41 @@ const greetingSub = computed(() =>
       </div>
     </section>
 
-    <!-- 统计网格 2x2 -->
+    <!-- 练习：今日复习，一步直达 -->
+    <section class="mh-section">
+      <header class="mh-section-head">
+        <span class="mh-section-title">{{ t('workbench.practice') }}</span>
+        <button class="mh-section-link" @click="openPractice">
+          {{ t('workbench.viewAll') }}<i class="pi pi-arrow-right" aria-hidden="true" />
+        </button>
+      </header>
+      <PracticeReviewCard />
+    </section>
+
+    <!-- 书库统计：一行四项 -->
     <section class="mh-section">
       <div class="mh-stats-grid">
         <div class="mh-stat-card">
           <div class="mh-stat-head">
             <span class="mh-stat-label">{{ t('workbench.book') }}</span>
-            <i class="pi pi-book mh-stat-icon mh-stat-icon--tsukuyomi" />
           </div>
           <div class="mh-stat-value">{{ ctx.totalBooks.value }}</div>
         </div>
         <div class="mh-stat-card">
           <div class="mh-stat-head">
             <span class="mh-stat-label">{{ t('workbench.chapters') }}</span>
-            <i class="pi pi-list mh-stat-icon mh-stat-icon--green" />
           </div>
           <div class="mh-stat-value">{{ ctx.totalChapters.value }}</div>
         </div>
         <div class="mh-stat-card">
           <div class="mh-stat-head">
             <span class="mh-stat-label">{{ t('workbench.words') }}</span>
-            <i class="pi pi-file-edit mh-stat-icon mh-stat-icon--moon" />
           </div>
           <div class="mh-stat-value">{{ formatCount(ctx.totalWords.value, locale) }}</div>
         </div>
         <div class="mh-stat-card">
           <div class="mh-stat-head">
             <span class="mh-stat-label">{{ t('workbench.starred') }}</span>
-            <i class="pi pi-star-fill mh-stat-icon mh-stat-icon--warning" />
           </div>
           <div class="mh-stat-value">{{ ctx.starredBooks.value }}</div>
         </div>
@@ -184,7 +185,7 @@ const greetingSub = computed(() =>
 
 <style scoped>
 .mobile-home {
-  padding: 12px 0 32px;
+  padding: 8px 0 32px;
   font-family:
     'Noto Sans SC',
     'PingFang SC',
@@ -192,45 +193,8 @@ const greetingSub = computed(() =>
     sans-serif;
 }
 
-.mh-brandbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 6px 20px 16px;
-}
-
-.mh-brandbar-logo {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-}
-
-.mh-brandbar-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.mh-eyebrow {
-  font-weight: 300;
-  font-size: 10px;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-  color: var(--moon-50-opacity-55);
-}
-
-.mh-wordmark {
-  font-family: 'Noto Serif JP', 'Songti SC', serif;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--moon-50-opacity-100);
-  margin-top: 2px;
-  letter-spacing: -0.01em;
-}
-
 .mh-greeting {
-  padding: 4px 20px 4px;
+  padding: 12px 20px 4px;
 }
 
 .mh-greeting-title {
@@ -250,7 +214,7 @@ const greetingSub = computed(() =>
 .mh-greeting-sub {
   font-size: 13px;
   color: var(--moon-50-opacity-70);
-  margin-top: 8px;
+  margin-top: 4px;
   line-height: 1.6;
 }
 
@@ -275,10 +239,11 @@ const greetingSub = computed(() =>
 }
 
 .mh-section-link {
-  margin-left: auto;
+  margin: -8px -2px -8px auto;
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  min-height: 36px;
   padding: 4px 2px;
   font-size: 12px;
   font-weight: 500;
@@ -390,60 +355,55 @@ const greetingSub = computed(() =>
 
 .mh-stats-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.mh-stat-card {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   background: var(--white-opacity-4);
   border: 1px solid var(--white-opacity-8);
   border-radius: 12px;
-  padding: 12px 14px;
+  padding: 10px 4px;
+}
+
+.mh-stat-card {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 0 6px;
+}
+
+.mh-stat-card + .mh-stat-card {
+  border-left: 1px solid var(--white-opacity-8);
 }
 
 .mh-stat-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 6px;
+  justify-content: center;
+  gap: 4px;
+  max-width: 100%;
 }
 
 .mh-stat-label {
-  font-size: 10px;
+  overflow: hidden;
+  font-size: 10.5px;
   font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--moon-50-opacity-60);
 }
 
-.mh-stat-icon {
-  font-size: 12px;
-  opacity: 0.85;
-}
-
-.mh-stat-icon--tsukuyomi {
-  color: var(--tsukuyomi-300); /* token: tsukuyomi-300 */
-}
-
-.mh-stat-icon--green {
-  color: var(--color-success-300);
-}
-
-.mh-stat-icon--moon {
-  color: var(--primary-200);
-}
-
-.mh-stat-icon--warning {
-  color: var(--color-warning);
-}
-
 .mh-stat-value {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: 'Noto Serif JP', 'Songti SC', serif;
-  font-size: 22px;
+  font-size: 17px;
   font-weight: 700;
   color: var(--moon-50-opacity-100);
   letter-spacing: -0.02em;
-  line-height: 1;
+  line-height: 1.2;
 }
 
 .mh-recent-grid {

@@ -91,6 +91,7 @@ export const useUiStore = defineStore('ui', {
     isLoaded: boolean;
     assistantInputMessage: string | null; // 要复制到助手输入框的消息
     activeRightTab: ActiveRightTab; // 右侧面板当前激活的 Tab
+    mobileChromeHidden: boolean; // 手机端沉浸阅读：收起顶栏与底部导航（不持久化）
   } => ({
     sideMenuOpen: true,
     rightPanelOpen: false,
@@ -101,6 +102,7 @@ export const useUiStore = defineStore('ui', {
     isLoaded: false,
     assistantInputMessage: null,
     activeRightTab: 'chat',
+    mobileChromeHidden: false,
   }),
 
   actions: {
@@ -175,6 +177,9 @@ export const useUiStore = defineStore('ui', {
      */
     setAssistantInputMessage(message: string | null) {
       this.assistantInputMessage = message;
+    },
+    setMobileChromeHidden(hidden: boolean) {
+      this.mobileChromeHidden = hidden;
     },
     setActiveRightTab(tab: ActiveRightTab) {
       this.activeRightTab = tab;

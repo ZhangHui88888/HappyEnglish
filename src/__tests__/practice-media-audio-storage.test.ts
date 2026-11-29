@@ -136,4 +136,22 @@ describe('audioFileResponse', () => {
     expect(response.headers.get('cache-control')).toBe('private, max-age=31536000, immutable');
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(AUDIO);
   });
+
+  it('serves a temporary file with the cache header the caller asks for', async () => {
+    stubBunFile();
+    await storage.saveAudio(PATH, AUDIO);
+    const response = await storage.audioFileResponse(request(), PATH, { cacheControl: 'no-store' });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('content-type')).toBe('audio/mpeg');
+  });
+
+  it('serves a .wav file as audio/wav', async () => {
+    stubBunFile();
+    const path = 'dictionary-click/en-GB/abc.wav';
+    await storage.saveAudio(path, AUDIO);
+    const response = await storage.audioFileResponse(request(), path);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('audio/wav');
+  });
 });

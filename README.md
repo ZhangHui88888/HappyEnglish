@@ -9,10 +9,11 @@ bun install
 docker compose up -d postgres kokoro-tts
 bun run dictionary:import
 bun run dictionary:import-ipa
-bun run dev
+bun run start   # 日常使用：生产构建，产物过期时自动重新构建
+bun run dev     # 开发：Vite 开发服务器 + 热更新（与 start 共用端口，不能同时运行）
 ```
 
-本机服务默认使用 PostgreSQL `127.0.0.1:5433`、Bun API `127.0.0.1:8791` 和 Kokoro `127.0.0.1:8880`。大型词典与音频位于 `data/`，不提交到 Git。
+本机服务默认使用 PostgreSQL `127.0.0.1:5433`、Bun API `127.0.0.1:8791`、网页 `localhost:9000` 和 Kokoro `127.0.0.1:8880`。大型词典与音频位于 `data/`，不提交到 Git。桌面启动器 `scripts/start-happyenglish.ps1` 走 `bun run start`，详见 [`docs/tech/部署指南.md`](docs/tech/部署指南.md)。
 
 ## 架构概览
 
@@ -60,7 +61,7 @@ ECDICT + IPA ──────────────────────�
 ├── src/                           # Vue 阅读器与练习界面、状态、服务与自动化测试
 ├── server/                        # Bun API、词典/对齐/听书服务、媒体任务与练习服务（practice/）
 ├── migrations/                    # 按版本顺序执行的 PostgreSQL 迁移
-├── scripts/                       # 词典导入、开发启动与质量工具
+├── scripts/                       # 词典导入、开发 / 生产启动与质量工具
 ├── data/                          # 本地词典源和音频缓存，不提交
 ├── docs/                          # 需求、设计、架构、SQL 与测试记录
 ├── public/                        # 静态资源
@@ -70,6 +71,7 @@ ECDICT + IPA ──────────────────────�
 | 模块            | 实现位置                                                                                             | 测试位置                                        | 状态         |
 | --------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ------------ |
 | 书库与章节 API  | `server/library-*.ts`、`src/services/library-api.ts`                                                 | `src/__tests__/`、HTTP 烟测                     | 已实现       |
+| 生产模式站点服务 | `server/{production-server,web-handler,static-site,ai-proxy,build-freshness}.ts`、`src/shared/ai-proxy-path.ts`、`scripts/start-production.ts`、`scripts/start-happyenglish.ps1` | `src/__tests__/web-server.test.ts`、`docs/test/生产模式启动验证记录.md` | 已实现 |
 | PostgreSQL 迁移 | `migrations/`                                                                                        | `docs/test/基础项目验证记录.md`                 | 已实现       |
 | 前端书库数据层  | `src/services/`                                                                                      | `src/__tests__/`                                | 已实现       |
 | 中文 TXT 导入   | `src/services/txt-book-import-service.ts`                                                            | `src/__tests__/txt-book-import-service.test.ts` | 已实现       |
@@ -113,7 +115,8 @@ ECDICT + IPA ──────────────────────�
 | Tsukuyomi / Apache-2.0 | 阅读器、书库和翻译工作台基础        |
 | ECDICT 1.0.28 / MIT    | 中文释义、词形、考试标签和基础音标  |
 | ipa-dict / 开放数据    | 美式 IPA 补充来源                   |
-| Kokoro-FastAPI         | 本地 GPU 单词发音、听书音频与时间戳 |
+| Kokoro-FastAPI         | 本地 GPU 听书音频与时间戳、短语句子朗读、单词发音兜底 |
+| 有道词典发音（在线）   | 单词发音音源；非官方开放接口，仅限本机个人使用 |
 | ts-fsrs 5.4.2 / MIT    | 练习复习排期（FSRS）                |
 | hyphen 1.14.1 / ISC    | 练习单词的音节切分（TeX 断字）      |
 

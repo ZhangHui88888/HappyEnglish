@@ -230,6 +230,22 @@ useImmersiveMode(toRef(props, 'immersive'), () => emit('update:immersive', false
   background: var(--ui-panel);
 }
 
+/* Phones: tighter bar so the title keeps as much room as possible beside the actions. */
+@media (max-width: 480px) {
+  .practice-session-shell__bar {
+    gap: 0.25rem;
+    padding: 0.35rem 0.5rem;
+  }
+
+  .practice-session-shell__actions {
+    gap: 0;
+  }
+
+  .practice-session-shell__footer {
+    padding: 0.5rem 0.75rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .practice-session-shell--immersive {
     animation: none;

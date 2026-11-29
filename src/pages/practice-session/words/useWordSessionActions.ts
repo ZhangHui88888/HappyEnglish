@@ -7,8 +7,9 @@ import { inject, provide, shallowRef, type InjectionKey, type Ref, type ShallowR
 import { usePracticeShortcuts } from 'src/composables/practice/sessions/usePracticeShortcuts';
 import type { PracticeWord } from 'src/models/practice';
 import type { PracticeDisplayPreferences } from 'src/models/practice-preferences';
-import { currentWord } from 'src/services/practice/sessions/word-session-progress';
+import { currentWord, previousEntry } from 'src/services/practice/sessions/word-session-progress';
 import { usePracticePreferencesStore } from 'src/stores/practice-preferences';
+import { useReaderStore } from 'src/stores/reader';
 import type { WordSessionController } from './word-session-controller';
 
 export type WordDisplayToggle = keyof Pick<
@@ -19,7 +20,10 @@ export type WordDisplayToggle = keyof Pick<
 export interface WordSessionPanels {
   /** The word-list drawer. */
   list: Ref<boolean>;
-  /** The read-only panel of the previous word. */
+  /**
+   * The look back at the previous word: while it is open the screen shows and plays only that
+   * word, and the current step is hidden.
+   */
   previous: Ref<boolean>;
 }
 
@@ -46,6 +50,7 @@ export function useWordSessionActions(
   enabled: Ref<boolean>,
 ): WordSessionActions {
   const store = usePracticePreferencesStore();
+  const reader = useReaderStore();
   const { core, audio, commands, learner } = controller;
   const answerInput = shallowRef<HTMLElement | null>(null);
   provide(ANSWER_INPUT, answerInput);
@@ -62,7 +67,9 @@ export function useWordSessionActions(
       store.update('display', patch);
     },
     togglePanel: (panel) => {
-      panels[panel].value = !panels[panel].value;
+      const opening = !panels[panel].value;
+      if (panel === 'previous' && opening && !previousEntry(core.engine.value)) return;
+      panels[panel].value = opening;
     },
     markCurrentKnown: forCurrentWord(learner.toggleKnown),
     toggleCurrentFavorite: forCurrentWord(learner.toggleFavorite),
@@ -75,25 +82,38 @@ export function useWordSessionActions(
     action();
   };
 
+  /** The previous word while the look back at it is open. */
+  const lookedBack = (): PracticeWord | undefined =>
+    panels.previous.value ? previousEntry(core.engine.value)?.word : undefined;
+  /** An action of the current step: it does nothing while the look back hides the step. */
+  const onStep = (action: () => void) => (): void => {
+    if (!lookedBack()) action();
+  };
+
   usePracticeShortcuts(
     'word',
     {
-      'word.replay': active(audio.replay),
-      'word.playExample': active(audio.playExample),
+      'word.replay': active(() => {
+        const previous = lookedBack();
+        if (previous) audio.playWord(previous, reader.wordPronunciation);
+        else audio.replay();
+      }),
+      'word.playExample': active(() => audio.playExample(lookedBack())),
       'word.previous': active(() => actions.togglePanel('previous')),
-      'word.skip': commands.skipOrNext,
-      'word.submit': commands.submit,
-      'word.markKnown': active(actions.markCurrentKnown),
-      'word.favorite': active(actions.toggleCurrentFavorite),
+      'word.skip': onStep(commands.skipOrNext),
+      // Enter ends the look back; the step it returns to is answered with the next Enter.
+      'word.submit': () => (lookedBack() ? actions.togglePanel('previous') : commands.submit()),
+      'word.markKnown': onStep(active(actions.markCurrentKnown)),
+      'word.favorite': onStep(active(actions.toggleCurrentFavorite)),
       'word.toggleList': active(() => actions.togglePanel('list')),
       'word.toggleExample': active(() => actions.toggleDisplay('showExample')),
       'word.togglePhonetic': active(() => actions.toggleDisplay('showPhonetic')),
-      'word.reveal': commands.dontKnow,
-      'word.choice1': () => commands.choose(0),
-      'word.choice2': () => commands.choose(1),
-      'word.choice3': () => commands.choose(2),
-      'word.choice4': () => commands.choose(3),
-      'word.dontKnow': commands.dontKnow,
+      'word.reveal': onStep(commands.dontKnow),
+      'word.choice1': onStep(() => commands.choose(0)),
+      'word.choice2': onStep(() => commands.choose(1)),
+      'word.choice3': onStep(() => commands.choose(2)),
+      'word.choice4': onStep(() => commands.choose(3)),
+      'word.dontKnow': onStep(commands.dontKnow),
     },
     { enabled, answerInput },
   );

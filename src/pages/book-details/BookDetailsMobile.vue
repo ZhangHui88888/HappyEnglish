@@ -512,11 +512,56 @@ const ctx = injectBookDetailsPage();
   position: relative;
 }
 
+/* 阅读工具栏（阅读模式 + 翻译状态条）：正文向下滚动时收起，行高 1fr → 0fr */
+.mbr-tools {
+  display: grid;
+  grid-template-rows: 1fr;
+  flex-shrink: 0;
+  transition: grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mbr-tools--hidden {
+  grid-template-rows: 0fr;
+}
+
+.mbr-tools-inner {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 阅读模式控件在手机上排成一行横向滑动，不再折成两行挤占正文 */
+.mobile-reader .mbr-modebar.reading-controls {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding: 6px 28px 6px 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+}
+
+.mobile-reader .mbr-modebar.reading-controls::-webkit-scrollbar {
+  display: none;
+}
+
+.mobile-reader .mbr-modebar.reading-controls > * {
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mbr-tools {
+    transition: none;
+  }
+}
+
 .mbr-strip {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 6px 12px;
   flex-shrink: 0;
   /* token: near night-500 @ 55% */
   background: var(--night-500-opacity-55);

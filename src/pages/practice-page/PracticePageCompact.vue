@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Tablet and phone shell of the practice page: a compact heading, one scrolling row of sections
- * and the current view. The two devices differ only in spacing.
+ * and the current view. On phones the heading is read out but not shown (the active section of
+ * the row already names the view) and the row stays in view while the content scrolls.
  */
 import { useI18n } from 'vue-i18n';
 import PracticeSectionNav from './PracticeSectionNav.vue';
@@ -45,7 +46,48 @@ const title = usePracticePageTitle();
 }
 
 .practice-compact--mobile {
-  padding: 0.85rem 0.85rem 1.25rem;
+  gap: 0.6rem;
+  padding: 0 1rem 1.5rem;
+}
+
+.practice-compact--mobile .practice-compact__header {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The row bleeds to the screen edges, sticks under the top bar and fades where it continues. */
+.practice-compact--mobile :deep(.practice-nav--scrollable) {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin: 0 -1rem;
+  padding: 0.6rem 1rem;
+  background: var(--ui-bg);
+  border-bottom: 1px solid var(--ui-border);
+  scrollbar-width: none;
+  scroll-padding-inline: 1rem;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 0.75rem,
+    #000 calc(100% - 1.75rem),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 0.75rem,
+    #000 calc(100% - 1.75rem),
+    transparent
+  );
+}
+
+.practice-compact--mobile :deep(.practice-nav--scrollable::-webkit-scrollbar) {
+  display: none;
 }
 
 .practice-compact__header {
@@ -67,10 +109,6 @@ const title = usePracticePageTitle();
   font-size: 1.3rem;
   font-weight: 650;
   line-height: 1.3;
-}
-
-.practice-compact--mobile .practice-compact__title {
-  font-size: 1.15rem;
 }
 
 .practice-compact__body {

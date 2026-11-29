@@ -45,9 +45,10 @@ export class BookService {
   static async getAllBooks(): Promise<Novel[]> {
     try {
       // 先确认远端可用，再把当前浏览器遗留的 IndexedDB 数据合并一次。
-      await LibraryApi.getBooks();
-      await migrateLegacyLibraryToPostgresOnce();
-      const books = await LibraryApi.getBooks();
+      // 整份列表很大（含未拆分章节的原文），只有真的合并了旧数据才需要重新拉取。
+      const remoteBooks = await LibraryApi.getBooks();
+      const mergedLegacyBooks = await migrateLegacyLibraryToPostgresOnce();
+      const books = mergedLegacyBooks ? await LibraryApi.getBooks() : remoteBooks;
       // 书籍列表不需要加载章节内容，直接返回
       return books.map((book) => BookService.deserializeDatesFromDB(book));
     } catch (error) {

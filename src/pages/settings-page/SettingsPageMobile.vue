@@ -110,7 +110,11 @@ const settingsTabBindings = computed(() =>
 }
 
 .tsm-largetitle .eyebrow {
-  font-family: 'Noto Sans SC', 'PingFang SC', -apple-system, sans-serif;
+  font-family:
+    'Noto Sans SC',
+    'PingFang SC',
+    -apple-system,
+    sans-serif;
   font-weight: 500;
   font-size: 10px;
   color: var(--tsukuyomi-300-opacity-85); /* token: tsukuyomi-300 @ 85% */
@@ -120,7 +124,11 @@ const settingsTabBindings = computed(() =>
 }
 
 .tsm-largetitle h1 {
-  font-family: 'Noto Sans SC', 'PingFang SC', -apple-system, sans-serif;
+  font-family:
+    'Noto Sans SC',
+    'PingFang SC',
+    -apple-system,
+    sans-serif;
   font-weight: 600;
   font-size: 28px;
   line-height: 1.15;
@@ -136,6 +144,8 @@ const settingsTabBindings = computed(() =>
   padding: 6px 16px 10px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
+  /* 吸附点要让出左右内边距，否则第一个标签会贴到屏幕边缘被裁掉 */
+  scroll-padding-inline: 16px;
   -webkit-overflow-scrolling: touch;
   border-bottom: 1px solid var(--white-opacity-6);
   flex-shrink: 0;
@@ -148,11 +158,16 @@ const settingsTabBindings = computed(() =>
 
 .tsm-settings-tabs .stab {
   flex-shrink: 0;
+  min-height: 40px;
   padding: 8px 2px;
   margin-right: 18px;
   background: none;
   border: none;
-  font-family: 'Noto Sans SC', 'PingFang SC', -apple-system, sans-serif;
+  font-family:
+    'Noto Sans SC',
+    'PingFang SC',
+    -apple-system,
+    sans-serif;
   font-size: 13px;
   font-weight: 500;
   color: rgba(138, 147, 160, 0.9); /* neutral grey, untokenized */

@@ -61,6 +61,8 @@ const actions = useWordSessionActions(
 );
 const switcher = useWordSessionSwitch(props.controller);
 provideSessionHold(props.controller.pacing.holdWhile);
+// Nothing moves on by itself while the previous word is looked at.
+props.controller.pacing.holdWhile(previousOpen);
 useFocusReturn(actions.answerInput, [listOpen, settingsOpen]);
 
 const counts = computed(() => progressCounts(engine.value));

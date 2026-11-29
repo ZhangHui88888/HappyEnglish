@@ -1,6 +1,8 @@
 import type { Plugin } from 'vite';
 import { createProxyMiddleware } from 'http-proxy-middleware';
 import type { IncomingMessage, ServerResponse } from 'http';
+// 生产模式由 server/ai-proxy.ts 提供同一条代理路径，/v1 前缀规则两边共用。
+import { ensureV1Prefix } from '../src/shared/ai-proxy-path';
 
 // 内联定义以避免声明 `connect` 依赖（运行期由 vite 传递带入 @types/connect）
 type NextFunction = (err?: unknown) => void;
@@ -11,17 +13,6 @@ type NextFunction = (err?: unknown) => void;
 interface ExtendedIncomingMessage extends IncomingMessage {
   _dynamicProxyTarget?: string;
 }
-
-const OPENAI_V1_ENDPOINTS = [
-  '/models',
-  '/chat/completions',
-  '/completions',
-  '/embeddings',
-  '/audio',
-  '/files',
-  '/fine-tunes',
-  '/moderations',
-];
 
 function parseHostnameAndRest(path: string): { hostname: string; restPath: string } | null {
   const standard = path.match(/^\/api\/ai\/([^/]+)(\/.*)?$/);
@@ -35,14 +26,6 @@ function parseHostnameAndRest(path: string): { hostname: string; restPath: strin
   return null;
 }
 
-function ensureV1Prefix(finalPath: string): string {
-  if (finalPath.startsWith('/v1') || finalPath.startsWith('/v1/')) return finalPath;
-  if (OPENAI_V1_ENDPOINTS.some((endpoint) => finalPath.startsWith(endpoint))) {
-    return `/v1${finalPath}`;
-  }
-  return finalPath;
-}
-
 function writeProxyError(res: ServerResponse, status: number, message: string): void {
   if (!res || !('statusCode' in res)) return;
   if ('headersSent' in res && res.headersSent) return;
@@ -54,11 +37,7 @@ async function handleAiProxyRequest(
   req: IncomingMessage,
   res: ServerResponse,
   next: NextFunction,
-  proxy: (
-    req: IncomingMessage,
-    res: ServerResponse,
-    next: NextFunction,
-  ) => Promise<void> | void,
+  proxy: (req: IncomingMessage, res: ServerResponse, next: NextFunction) => Promise<void> | void,
 ): Promise<void> {
   const parsed = parseHostnameAndRest(req.url || '');
   if (!parsed || !parsed.hostname.includes('.')) {

@@ -24,21 +24,18 @@ export function advance(engine: WordSessionEngine, now = Date.now()): WordSessio
 }
 
 /**
- * A correction try: the right spelling moves on, a wrong one counts as a failed try (the UI
- * clears the input). Correction typing is never an attempt; an empty input does nothing.
+ * A correction try: the right spelling ends the correction and stays on the word (`corrected`,
+ * left with `advance`), a wrong one counts as a failed try (the UI clears the input).
+ * Correction typing is never an attempt; an empty input does nothing.
  */
-export function submitCorrection(
-  engine: WordSessionEngine,
-  input: string,
-  now = Date.now(),
-): WordSessionUpdate {
+export function submitCorrection(engine: WordSessionEngine, input: string): WordSessionUpdate {
   const current = engine.current;
   if (current?.phase !== 'correcting' || normalizeTypedAnswer(input) === '') {
     return unchanged(engine);
   }
   const word = wordOf(engine, current.item.wordKey);
   if (word && isTypedAnswerCorrect(input, word.headword)) {
-    return changed(startNext(engine, now), 'moved');
+    return changed({ ...engine, current: { ...current, phase: 'corrected' } }, 'updated');
   }
   const retry = { ...current, correctionTries: current.correctionTries + 1 };
   return changed({ ...engine, current: retry }, 'retry');

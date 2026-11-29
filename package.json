@@ -23,6 +23,7 @@
     "test:bun": "bun test",
     "bump": "bun scripts/bump-version.ts",
     "setup:git-hooks": "node scripts/setup-git-hooks.js",
+    "start": "bun scripts/start-production.ts",
     "dev": "bun scripts/dev-full.ts",
     "dev:ui": "quasar dev",
     "dev:api": "bun --watch server/library-server.ts",

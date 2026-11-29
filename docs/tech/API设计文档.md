@@ -49,7 +49,7 @@
 | 章节     | POST/DELETE    | `/api/chapter-contents/batch`               | 批量读取或删除章节正文            | 已实现 |
 | 词典     | GET            | `/api/dictionary/lookup?word=...`           | 词形归一后读取本地词条与发音状态  | 已实现 |
 | 词典     | GET            | `/api/dictionary/entries/:id/audio/:accent` | 返回已生成英式/美式单词音频       | 已实现 |
-| 词典     | GET            | `/api/dictionary/pronunciation?word=&accent=` | 按实际词形生成并缓存单词发音（词卡点击发音、练习单词发音） | 已实现 |
+| 词典     | GET            | `/api/dictionary/pronunciation?word=&accent=` | 按实际词形取单词发音并缓存：优先有道词典发音，取不到时本地 Kokoro 合成兜底（词卡点击发音、练习单词发音） | 已实现 |
 | 词库     | GET            | `/api/vocabulary/ielts`                     | 雅思词库词条（阅读高亮词库页）    | 已实现 |
 | 学习数据 | GET            | `/api/learning/chapters/:id`                | 获取中英对齐与本章 IELTS 词形索引 | 已实现 |
 | 学习数据 | POST           | `/api/learning/chapters/:id/prepare`        | 重建句子、词表并保存已校验对齐    | 已实现 |

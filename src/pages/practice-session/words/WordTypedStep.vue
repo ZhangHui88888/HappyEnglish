@@ -61,7 +61,7 @@ const prompt = computed(() =>
   ),
 );
 const tone = computed(() => {
-  if (phase.value === 'correct') return 'correct';
+  if (phase.value === 'correct' || phase.value === 'corrected') return 'correct';
   return phase.value === 'wrong' ? 'wrong' : 'idle';
 });
 /** Hints while answering: IPA and example per preference, the meaning (always in recall). */

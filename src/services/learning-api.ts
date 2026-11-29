@@ -33,8 +33,9 @@ export const LearningApi = {
     ).then((result) => result.entry),
   dictionaryAudioUrl: (entryId: number, accent: DictionaryAccent): string =>
     `${API_BASE_URL}/dictionary/entries/${entryId}/audio/${accent}`,
+  /** `v` 是音源版本：换音源时加一，让浏览器不再用旧音源的长期缓存（v2 = 有道词典发音）。 */
   dictionaryPronunciationUrl: (word: string, accent: DictionaryAccent): string =>
-    `${API_BASE_URL}/dictionary/pronunciation?word=${encodeURIComponent(word)}&accent=${accent}`,
+    `${API_BASE_URL}/dictionary/pronunciation?word=${encodeURIComponent(word)}&accent=${accent}&v=2`,
   getChapter: (chapterId: string): Promise<LearningChapterData> =>
     request(`/learning/chapters/${encodeURIComponent(chapterId)}`),
   prepareChapter: (

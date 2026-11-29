@@ -10,6 +10,7 @@ import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import MobileBottomSheet from 'src/components/layout/MobileBottomSheet.vue';
 import { injectBookDetailsPage } from 'src/composables/book-details/useBookDetailsPage';
+import { useMobileAutoHideChrome } from 'src/composables/layout/useMobileAutoHideChrome';
 import type { Chapter } from 'src/models/novel';
 import BookMobileChapterTree from './BookMobileChapterTree.vue';
 import BookMobileBatchPicker from './BookMobileBatchPicker.vue';
@@ -19,6 +20,9 @@ import { getChapterDisplayTitleParts } from 'src/utils';
 
 const ctx = injectBookDetailsPage();
 const { t } = useI18n();
+
+// 沉浸阅读：正文向下滚动时收起工具栏（连同外壳的顶栏和底部导航），向上滚动时恢复
+const { hidden: toolsHidden } = useMobileAutoHideChrome(ctx.chapterContentPanelRef);
 
 // 状态条图标 / 禁用态：批量忙碌时显示 spinner，否则显示常规图标（从模板三元 / 逻辑表达式抽出）
 const batchProgressIcon = computed(() =>
@@ -109,42 +113,43 @@ const handleMobileParagraphClick = (paragraphId: string) => {
 
     <!-- 手机端阅读器主体 -->
     <div class="mobile-reader">
-      <ReadingModeControl
-        style="padding: 0.5rem 0.75rem"
-        @select="ctx.editMode.value = 'preview'"
-      />
-      <!-- 翻译状态条 -->
-      <div class="mbr-strip">
-        <span class="mbr-strip-badge">
-          <i class="pi pi-sparkles" aria-hidden="true" />
-          {{ ctx.mobileReaderModelName.value }}
-        </span>
-        <span class="mbr-strip-stats">
-          共 {{ ctx.mobileReaderStats.value.total }} 段 · 已译
-          {{ ctx.mobileReaderStats.value.translated }}
-        </span>
-        <button
-          class="mbr-strip-icon-btn"
-          :class="{ 'mbr-strip-icon-btn--active': ctx.mobileBatchBusy.value }"
-          aria-label="翻译进度"
-          @click="ctx.openMobileTranslationProgress"
-        >
-          <i class="pi" :class="batchProgressIcon" aria-hidden="true" />
-          <span v-if="hasActiveTask" class="mbr-strip-icon-badge">
-            {{ activeTaskCount }}
-          </span>
-        </button>
-        <button
-          class="mbr-strip-btn"
-          :disabled="batchButtonDisabled"
-          aria-haspopup="dialog"
-          :aria-expanded="ctx.showMobileBatchPicker.value"
-          @click="ctx.openMobileBatchPicker"
-        >
-          <i class="pi" :class="batchButtonIcon" aria-hidden="true" />
-          批量
-          <i class="pi pi-chevron-down mbr-strip-btn-caret" aria-hidden="true" />
-        </button>
+      <div class="mbr-tools" :class="{ 'mbr-tools--hidden': toolsHidden }">
+        <div class="mbr-tools-inner" :inert="toolsHidden">
+          <ReadingModeControl class="mbr-modebar" @select="ctx.editMode.value = 'preview'" />
+          <!-- 翻译状态条 -->
+          <div class="mbr-strip">
+            <span class="mbr-strip-badge">
+              <i class="pi pi-sparkles" aria-hidden="true" />
+              {{ ctx.mobileReaderModelName.value }}
+            </span>
+            <span class="mbr-strip-stats">
+              共 {{ ctx.mobileReaderStats.value.total }} 段 · 已译
+              {{ ctx.mobileReaderStats.value.translated }}
+            </span>
+            <button
+              class="mbr-strip-icon-btn"
+              :class="{ 'mbr-strip-icon-btn--active': ctx.mobileBatchBusy.value }"
+              aria-label="翻译进度"
+              @click="ctx.openMobileTranslationProgress"
+            >
+              <i class="pi" :class="batchProgressIcon" aria-hidden="true" />
+              <span v-if="hasActiveTask" class="mbr-strip-icon-badge">
+                {{ activeTaskCount }}
+              </span>
+            </button>
+            <button
+              class="mbr-strip-btn"
+              :disabled="batchButtonDisabled"
+              aria-haspopup="dialog"
+              :aria-expanded="ctx.showMobileBatchPicker.value"
+              @click="ctx.openMobileBatchPicker"
+            >
+              <i class="pi" :class="batchButtonIcon" aria-hidden="true" />
+              批量
+              <i class="pi pi-chevron-down mbr-strip-btn-caret" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
       </div>
 
       <div :ref="ctx.setChapterContentPanelRef" class="mbr-scroll mbr-learning-reader">
